@@ -14,6 +14,7 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-analytics-compat.js"></script>
 
     <!-- PDF.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -426,6 +427,7 @@
         .wa-progress-container{ display:flex; gap:3px; padding:10px 10px 0; position:absolute; top:0; width:100%; z-index:4002; }
         .wa-progress-segment{ flex:1; height:3px; background:rgba(255,255,255,.3); border-radius:2px; overflow:hidden; }
         .wa-progress-fill{ height:100%; background:#fff; width:0%; }
+        .wa-progress-fill.filling{ width:100% !important; }
         .wa-header{ display:flex; justify-content:space-between; align-items:center; padding:max(var(--safe-top),20px) 15px 15px; position:absolute; top:0; width:100%; z-index:4002; background:linear-gradient(to bottom,rgba(0,0,0,.6),transparent); }
         .wa-header-user{ display:flex; align-items:center; gap:12px; cursor:pointer; z-index:4005; }
         .wa-content{ flex:1; position:relative; display:flex; justify-content:center; align-items:center; width:100%; height:100%; overflow:hidden; background:#000; }
@@ -483,7 +485,7 @@
             cursor:move; touch-action:none; user-select:none;
         }
         .call-local-video-wrap.minimized{ width:60px; height:85px; border-radius:10px; }
-        .call-local-video-wrap audio-only{ width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--primary); }
+        .call-local-video-wrap.audio-only{ width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--primary); }
         .call-local-video-wrap video{ width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
         .call-local-video-wrap .mic-off-badge{ position:absolute; bottom:4px; right:4px; background:#E91E63; width:20px; height:20px; border-radius:50%; display:none; align-items:center; justify-content:center; }
         .call-local-video-wrap .mic-off-badge i{ font-size:12px; }
@@ -598,7 +600,6 @@
         .call-quality.medium{ color:#FFB300; }
         .call-quality.poor{ color:#E91E63; }
 
-
         /* ============ DROPDOWN MENU ============ */
         .dropdown-backdrop{ display:none; position:fixed; inset:0; z-index:998; }
         .dropdown-backdrop.active{ display:block; }
@@ -623,7 +624,6 @@
         .dropdown-item.danger i{ color:var(--danger); }
         .dropdown-item.success i{ color:var(--success); }
         .dropdown-divider{ height:1px; background:var(--border); margin:4px 0; }
-
 
         /* ============ CALL HISTORY TAB ============ */
         .call-history-item{
@@ -711,7 +711,7 @@
             <div class="dropdown-item" onclick="closeAllDropdowns(); openNewChatModal()"><i class="material-icons">person_add</i> New Chat</div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-item" onclick="closeAllDropdowns(); toggleDarkMode()"><i class="material-icons">dark_mode</i> Dark Mode</div>
-            <div class="dropdown-item" onclick="closeAllDropdowns(); switchNav('settingsTab', document.querySelectorAll('.nav-item')[2])"><i class="material-icons">settings</i> Settings</div>
+            <div class="dropdown-item" onclick="closeAllDropdowns(); switchNav('settingsTab', document.querySelectorAll('.nav-item')[3])"><i class="material-icons">settings</i> Settings</div>
             <div class="dropdown-item" onclick="closeAllDropdowns(); showAbout()"><i class="material-icons">info</i> About</div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-item danger" onclick="closeAllDropdowns(); logoutUser()"><i class="material-icons">logout</i> Log Out</div>
@@ -1014,7 +1014,7 @@
         <audio id="remoteAudio" autoplay style="display:none;"></audio>
 
         <!-- Local video (PIP) -->
-        <div class="call-local-video-wrap" id="localVideoWrap" onclick="togglePIPSize()">
+        <div class="call-local-video-wrap" id="localVideoWrap">
             <video id="localVideo" autoplay playsinline muted></video>
             <div class="mic-off-badge" id="micOffBadge"><i class="material-icons">mic_off</i></div>
         </div>
@@ -1081,17 +1081,29 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     const ISB_CLIENT_ID = "1091629496669-5881hgv7d4t01eepcq60u8mmdkguc1cn.apps.googleusercontent.com";
-    const firebaseConfig = { apiKey: "AIzaSyA-d_mtHg1Age9ZggTWF3ABhUd_xn2PDKM", authDomain: "isb-messenger-75093.firebaseapp.com", databaseURL: "https://isb-messenger-75093-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "isb-messenger-75093", storageBucket: "isb-messenger-75093.firebasestorage.app", messagingSenderId: "970755431087", appId: "1:970755431087:web:09171e2ebca48e1b91125a" };
-    firebase.initializeApp(firebaseConfig); const database = firebase.database();
+    const firebaseConfig = {
+        apiKey: "AIzaSyA-d_mtHglAge9ZggTWF3ABhUd_xn2PDKM",
+        authDomain: "isb-messenger-75093.firebaseapp.com",
+        databaseURL: "https://isb-messenger-75093-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "isb-messenger-75093",
+        storageBucket: "isb-messenger-75093.firebasestorage.app",
+        messagingSenderId: "970755431087",
+        appId: "1:970755431087:web:09171e2ebca48e1b91125a",
+        measurementId: "G-5CWC40RYZN"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const analytics = firebase.analytics();
 
     const themes = [ { id: "default", color: "#3F51B5" }, { id: "dark", color: "#121212" }, { id: "telegram", color: "#2AABEE" }, { id: "sunset", color: "#FF5722" }, { id: "forest", color: "#2E7D32" }, { id: "ruby", color: "#E91E63" }, { id: "cyberpunk", color: "#00E5FF" }, { id: "coffee", color: "#795548" }, { id: "mint", color: "#00BFA5" }, { id: "gold", color: "#FFB300" }, { id: "orchid", color: "#9C27B0" }, { id: "amoled", color: "#000000" } ];
 
-    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈"," sunshine","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
+    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈","☀️","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
 
     let currentUserEmail = null, currentUsername = null, currentAvatar = null;
     let currentChatContact = null, isGroupChat = false;
     let selectedFileData = null, selectedFileName = null, statusFileData = null, tempSetupAvatarData = null;
     let isListeningToFirebase = false;
+    let isListeningForCalls = false;
 
     let APP_STATE = { msgs: [], groups: [], statuses: [], users: {} };
     window.statusPlaylist = [];
@@ -1102,7 +1114,6 @@
     let activeToastTimers = [];
     function showToast(msg, type='info', duration=2800){
         let c = document.getElementById('toastContainer');
-        // Clear existing toasts — only show one at a time
         c.innerHTML = '';
         activeToastTimers.forEach(t => clearTimeout(t));
         activeToastTimers = [];
@@ -1240,7 +1251,6 @@
         let uNameInput = document.getElementById('setupUsernameInput').value.trim().toLowerCase();
         if(uNameInput.length < 3) return showToast("Username must be at least 3 characters.", 'error');
         if(uNameInput.includes(" ")) return showToast("Username cannot contain spaces.", 'error');
-        // Check against Firebase live (not just local cache)
         let snap = await database.ref('users/' + uNameInput).once('value');
         if(snap.exists() && snap.val().email !== currentUserEmail) {
             return showToast("Username already taken! Try another.", 'error');
@@ -1264,7 +1274,6 @@
         let icon = document.getElementById('usernameCheckIcon');
         let status = document.getElementById('usernameStatusText');
 
-        // Reset
         icon.style.display = 'none';
         status.innerText = '';
         status.style.color = '';
@@ -1273,7 +1282,6 @@
         if(val.length < 3){ status.innerText = 'Too short (min 3 chars)'; status.style.color = 'var(--text-muted)'; return; }
         if(val.includes(' ')){ status.innerText = 'No spaces allowed'; status.style.color = 'var(--danger)'; icon.style.display='block'; icon.style.color='var(--danger)'; icon.innerText='cancel'; return; }
 
-        // Debounce
         clearTimeout(usernameCheckTimer);
         icon.style.display = 'block';
         icon.style.color = 'var(--text-muted)';
@@ -1282,14 +1290,12 @@
         status.style.color = 'var(--text-muted)';
 
         usernameCheckTimer = setTimeout(async () => {
-            // Check local cache first (fast)
             if(APP_STATE.users[val] && APP_STATE.users[val].email !== currentUserEmail){
                 icon.style.color = 'var(--danger)';
                 icon.innerText = 'cancel';
                 status.innerText = 'Username already taken';
                 status.style.color = 'var(--danger)';
             } else {
-                // Double check against Firebase (in case cache is stale)
                 try {
                     let snap = await database.ref('users/' + val).once('value');
                     if(snap.exists() && snap.val().email !== currentUserEmail){
@@ -1304,7 +1310,6 @@
                         status.style.color = 'var(--success)';
                     }
                 } catch(e){
-                    // Fallback to local check
                     icon.style.color = 'var(--success)';
                     icon.innerText = 'check_circle';
                     status.innerText = 'Available!';
@@ -1359,7 +1364,6 @@
         database.ref('messages').on('child_added', function(snapshot) {
             let m = snapshot.val(); if(!m) return; m.fbKey = snapshot.key;
             if (!APP_STATE.msgs.some(msg => msg.id === m.id)) {
-                // Skip messages from blocked users
                 let blocked = JSON.parse(localStorage.getItem('isb_blocked') || '[]');
                 if(blocked.includes(m.from)) return;
 
@@ -1370,7 +1374,6 @@
                     if(currentChatContact && ((!m.isGroup && ((m.from===currentUserEmail && m.to===currentChatContact) || (m.from===currentChatContact && m.to===currentUserEmail))) || (m.isGroup && m.to===currentChatContact))) {
                         appendSingleMessage(m);
                     } else if(m.to === currentUserEmail || (m.isGroup && APP_STATE.groups.some(g=>g.id===m.to && g.members.includes(currentUserEmail)))) {
-                        // Show ONE toast per sender, replace previous
                         let senderName = getUserInfoByEmail(m.from).username;
                         showToast(senderName + ' sent a message', 'info', 3500);
                     }
@@ -1517,7 +1520,6 @@
         APP_STATE.msgs.forEach(m => {
             if(!m.isGroup && (m.from === currentUserEmail || m.to === currentUserEmail)) {
                 let other = (m.from === currentUserEmail) ? m.to : m.from;
-                // Don't show blocked users in chat list
                 if(blocked.includes(other)) return;
                 if(!contacts[other]) contacts[other] = { email: other, lastMsg: m.payload.length > 500 ? "Media / File" : "Encrypted Message", time: m.time, isGroup: false, unread: 0 };
                 else { contacts[other].time = m.time; contacts[other].lastMsg = m.payload.length > 500 ? "Media / File" : "Encrypted Message"; }
@@ -1525,7 +1527,7 @@
         });
         APP_STATE.groups.forEach(g => { contacts[g.id] = { email: g.id, name: g.name, lastMsg: "Tap to view group", time: "Active", isGroup: true }; });
 
-        let entries = Object.values(contacts).sort((a,b)=>0); // keep insertion order
+        let entries = Object.values(contacts);
         if(entries.length === 0){
             document.getElementById("chatsList").innerHTML = `<div class="empty-state"><i class="material-icons">forum</i><h3>No Messages Yet</h3><p>Tap the + button below to start a new encrypted conversation.</p></div>`;
             return;
@@ -1558,6 +1560,8 @@
 
         document.getElementById('chatAvatar').innerHTML = dAv ? `<img src="${dAv}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : (isGroup ? `<i class="material-icons" style="font-size:20px;">group</i>` : (chatName?chatName.charAt(0).toUpperCase():'U'));
 
+        document.getElementById('inChatSearch').style.display = 'none';
+        document.getElementById('inChatSearchInput').value = '';
         document.getElementById('chatWindow').style.display = 'flex';
         cancelSelectedFile(); document.getElementById('chatInputMsg').value = ""; document.getElementById('chatInputMsg').disabled = false; renderChatMessages();
     }
@@ -1792,7 +1796,9 @@
     async function openMediaViewer(msgId, source) {
         waIsChatMedia = (source === 'msg');
         document.getElementById('waStatusViewer').style.display = 'flex';
-        document.getElementById('waProgressBarContainer').innerHTML = '';
+        if(waIsChatMedia) {
+            document.getElementById('waProgressBarContainer').innerHTML = '';
+        }
 
         let m = waIsChatMedia ? APP_STATE.msgs.find(x => x.id === msgId) : window.statusPlaylist.find(x => x.id === msgId);
         let fData = m.decryptedData, fName = m.decryptedName;
@@ -1878,7 +1884,7 @@
                 video.onloadedmetadata = () => {
                     clearTimeout(waTimer);
                     let fillBar = document.getElementById(`waFill_${waActiveIndex}`);
-                    if(fillBar) { fillBar.style.transition = `width ${video.duration}s linear`; fillBar.classList.add('filling'); }
+                    if(fillBar) { void fillBar.offsetWidth; fillBar.style.transition = `width ${video.duration}s linear`; fillBar.classList.add('filling'); }
                     waTimer = setTimeout(() => { nextWaStatus(); }, video.duration * 1000 + 500);
                 };
             }
@@ -1982,7 +1988,6 @@
     function openContactInfo(){
         if(!currentChatContact) return;
         let uInfo = getUserInfoByEmail(currentChatContact);
-        let avatar = uInfo.avatar ? '<img src="'+uInfo.avatar+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;">' : '<div style="width:60px;height:60px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;">'+uInfo.username.charAt(0).toUpperCase()+'</div>';
         let msgCount = APP_STATE.msgs.filter(m => !m.isGroup && ((m.from===currentUserEmail&&m.to===currentChatContact)||(m.from===currentChatContact&&m.to===currentUserEmail))).length;
         showToast(uInfo.username + ' | ' + msgCount + ' messages | ' + currentChatContact, 'info', 3500);
     }
@@ -2038,7 +2043,7 @@
         localStorage.setItem('isb_blocked', JSON.stringify(blocked));
         updateBlockedCount();
         showToast('User unblocked', 'success');
-        openBlockedUsers(); // refresh list
+        openBlockedUsers();
     }
     function updateBlockedCount(){
         let blocked = JSON.parse(localStorage.getItem('isb_blocked') || '[]');
@@ -2064,27 +2069,33 @@
 
     // ============ MESSAGE FUNCTIONS ============
     function copyMessage(msg){
-        if(msg.decryptedFullText && !msg.decryptedFullText.startsWith('ISB_')){
+        if(msg && msg.decryptedFullText && !msg.decryptedFullText.startsWith('ISB_')){
             navigator.clipboard.writeText(msg.decryptedFullText).then(() => showToast('Message copied', 'success', 1500));
         }
     }
-    function forwardMessage(msg){
+    async function forwardMessage(msg){
         closeModal('msgOptionsModal');
-        if(!msg.decryptedFullText) return;
+        if(!msg || !msg.decryptedFullText) return;
         let target = prompt('Enter Gmail or @username to forward to:');
         if(!target) return;
         target = target.trim().toLowerCase();
         let targetEmail = '';
         if(target.includes('@')) targetEmail = target;
         else { if(target.startsWith('@')) target = target.substring(1); if(APP_STATE.users[target]) targetEmail = APP_STATE.users[target].email; else { showToast('User not found', 'error'); return; } }
-        database.ref('messages').push({
-            id: Date.now() + Math.random().toString().substring(2,8),
-            from: currentUserEmail, to: targetEmail,
-            payload: msg.payload, time: new Date().toLocaleString(), isGroup: false
-        });
-        showToast('Message forwarded', 'success');
+        try {
+            let reEncryptedPayload = await runISBText(msg.decryptedFullText, currentUserEmail, true);
+            await database.ref('messages').push({
+                id: Date.now() + Math.random().toString().substring(2,8),
+                from: currentUserEmail, to: targetEmail,
+                payload: reEncryptedPayload, time: new Date().toLocaleString(), isGroup: false
+            });
+            showToast('Message forwarded', 'success');
+        } catch(e) {
+            showToast('Failed to forward message', 'error');
+        }
     }
     function starMessage(msg){
+        if(!msg) return;
         let starred = JSON.parse(localStorage.getItem('isb_starred') || '[]');
         let idx = starred.indexOf(msg.id);
         if(idx >= 0){ starred.splice(idx, 1); showToast('Unstarred', 'info', 1200); }
@@ -2107,10 +2118,7 @@
     }
     function syncDrive(){ let ic=document.getElementById('syncIcon'); ic.classList.add('animate-spin'); setTimeout(()=>{ ic.classList.remove('animate-spin'); showToast('Sync complete', 'success', 1500); }, 1200); }
 
-    // ============ WEBRTC CALLING ENGINE (FIXED) ============
-    // Uses Firebase Realtime Database as signaling channel
-    // Fixed: unique call IDs, proper offer-before-ring, callee ringtone
-
+    // ============ WEBRTC CALLING ENGINE ============
     let callState = {
         peerConnection: null,
         localStream: null,
@@ -2149,12 +2157,10 @@
         ]
     };
 
-    // Generate a UNIQUE call room id per session (timestamp + random)
     function getCallRoomId() {
         return 'call_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
     }
 
-    // Get user media
     async function getLocalMedia(isVideo) {
         let constraints = {
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -2168,18 +2174,15 @@
         }
     }
 
-    // Start voice call
     async function startVoiceCall() {
         if(isGroupChat) { showToast('Calls are for individual chats only', 'error'); return; }
         await initiateCall(false);
     }
-    // Start video call
     async function startVideoCall() {
         if(isGroupChat) { showToast('Calls are for individual chats only', 'error'); return; }
         await initiateCall(true);
     }
 
-    // Initiate a call (CALLER side)
     async function initiateCall(isVideo) {
         if(!currentChatContact) { showToast('Open a chat first', 'error'); return; }
         if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2189,13 +2192,12 @@
             showToast('WebRTC not supported on this browser', 'error'); return;
         }
 
-        // Clean any existing call
         if(callState.peerConnection) { cleanupCall(false, true); }
 
         callState.callType = isVideo ? 'video' : 'voice';
         callState.isCaller = true;
         callState.targetEmail = currentChatContact;
-        callState.callRoomId = getCallRoomId(); // unique per session
+        callState.callRoomId = getCallRoomId();
         callState.callConnected = false;
 
         let uInfo = getUserInfoByEmail(currentChatContact);
@@ -2203,7 +2205,6 @@
         setCallStatus('Ringing...');
         showCallScreen();
 
-        // Get local media FIRST
         try {
             callState.localStream = await getLocalMedia(isVideo);
             attachLocalStream(isVideo);
@@ -2213,16 +2214,12 @@
             return;
         }
 
-        // Create peer connection and offer BEFORE writing to Firebase
-        // This way the caller is ready to receive the answer immediately
         callState.peerConnection = createPeerConnection();
 
         try {
             let offer = await callState.peerConnection.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
             await callState.peerConnection.setLocalDescription(offer);
 
-            // NOW write the call invitation WITH the offer to Firebase
-            // Callee gets everything at once: caller info, type, AND the SDP offer
             await database.ref('calls/' + callState.callRoomId).set({
                 caller: currentUserEmail,
                 callee: currentChatContact,
@@ -2244,13 +2241,9 @@
                 console.log("Notification Error:", e);
             }
 
-            // Listen for answer and ICE candidates
             setupSignalingListeners();
-
-            // Play ringback tone (caller hears this)
             playRingbackTone();
 
-            // Auto-timeout: 45s no answer
             callState.callTimeout = setTimeout(() => {
                 if(!callState.callConnected) {
                     showToast('No answer. Call ended.', 'info');
@@ -2265,7 +2258,6 @@
         }
     }
 
-    // Setup call screen UI
     function setupCallScreenUI(uInfo, isVideo) {
         document.getElementById('callName').innerText = uInfo.username;
         let avatar = document.getElementById('callAvatarBig');
@@ -2323,7 +2315,6 @@
         }
     }
 
-    // Create RTCPeerConnection
     function createPeerConnection() {
         let pc = new RTCPeerConnection(CALL_RTC_CONFIG);
 
@@ -2340,7 +2331,6 @@
                 attachRemoteStream();
             }
             callState.remoteStream.addTrack(event.track);
-            // Try to play audio
             let ra = document.getElementById('remoteAudio');
             if(ra && ra.play) { ra.play().catch(()=>{}); }
             let rv = document.getElementById('remoteVideo');
@@ -2380,12 +2370,10 @@
         return pc;
     }
 
-    // Set up Firebase signaling listeners (CALLER side: listen for answer)
     function setupSignalingListeners() {
         let roomId = callState.callRoomId;
         let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
 
-        // Listen for answer from callee
         callState.answerListenerRef = database.ref('calls/' + roomId + '/answer');
         callState.answerListenerRef.on('value', async (snap) => {
             let answer = snap.val();
@@ -2397,7 +2385,6 @@
             }
         });
 
-        // Listen for ICE candidates from peer
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
             let candidate = snap.val();
@@ -2406,7 +2393,6 @@
             }
         });
 
-        // Listen for call end from peer
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
         callState.endListenerRef.on('value', (snap) => {
             if(snap.val() === true && callState.peerConnection) {
@@ -2415,7 +2401,6 @@
             }
         });
 
-        // Listen for status changes
         callState.statusListenerRef = database.ref('calls/' + roomId + '/status');
         callState.statusListenerRef.on('value', (snap) => {
             let status = snap.val();
@@ -2429,17 +2414,19 @@
     }
 
     // ============ INCOMING CALL HANDLING ============
-    // Listen for incoming calls globally
     function listenForIncomingCalls() {
+        if(isListeningForCalls) return;
+        isListeningForCalls = true;
+
         database.ref('calls').on('child_added', (snapshot) => {
             let callData = snapshot.val();
             if(!callData || callData.status !== 'ringing') return;
             if(callData.callee !== currentUserEmail) return;
             if(callData.caller === currentUserEmail) return;
+            // Ignore stale calls older than 60 seconds
+            if(callData.timestamp && (Date.now() - callData.timestamp > 60000)) return;
 
-            // Don't show if already in a call
             if(callState.peerConnection || document.getElementById('incomingCallModal').classList.contains('active')) {
-                // Auto-reject if busy
                 database.ref('calls/' + snapshot.key + '/status').set('declined');
                 return;
             }
@@ -2466,20 +2453,14 @@
         document.getElementById('icAcceptIcon').innerText = isVideo ? 'videocam' : 'call';
 
         document.getElementById('incomingCallModal').classList.add('active');
-
-        // Play ringtone (callee hears this)
         playRingtone();
-
-        // Vibrate if supported
         if(navigator.vibrate) navigator.vibrate([500, 300, 500]);
 
-        // Auto-dismiss after 45s
         callState.incomingTimeout = setTimeout(() => {
             declineIncomingCall();
         }, 45000);
     }
 
-    // Accept incoming call (CALLEE side)
     async function acceptIncomingCall() {
         clearTimeout(callState.incomingTimeout);
         stopRingtone();
@@ -2494,7 +2475,6 @@
         setCallStatus('Connecting...');
         showCallScreen();
 
-        // Get local media
         try {
             callState.localStream = await getLocalMedia(isVideo);
             attachLocalStream(isVideo);
@@ -2505,23 +2485,18 @@
             return;
         }
 
-        // Create peer connection
         callState.peerConnection = createPeerConnection();
 
-        // The offer was already included in the call data - set it as remote description
         let offer = callState.incomingCallData.offer;
         if(offer) {
             try {
                 await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
-                // Create answer
                 let answer = await callState.peerConnection.createAnswer();
                 await callState.peerConnection.setLocalDescription(answer);
 
-                // Write answer to Firebase + update status to accepted
                 await database.ref('calls/' + callState.callRoomId + '/answer').set({ type: answer.type, sdp: answer.sdp });
                 await database.ref('calls/' + callState.callRoomId + '/status').set('accepted');
 
-                // Set up listeners for ICE and end
                 setupCalleeListeners();
             } catch(e) {
                 console.error('Answer creation error:', e);
@@ -2529,18 +2504,15 @@
                 endCall();
             }
         } else {
-            // No offer in call data - fallback to old flow
             await database.ref('calls/' + callState.callRoomId + '/status').set('accepted');
             setupCalleeListeners();
         }
     }
 
-    // Set up listeners for CALLEE side
     function setupCalleeListeners() {
         let roomId = callState.callRoomId;
         let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
 
-        // Listen for ICE candidates from caller
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
             let candidate = snap.val();
@@ -2549,7 +2521,6 @@
             }
         });
 
-        // Listen for call end from caller
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
         callState.endListenerRef.on('value', (snap) => {
             if(snap.val() === true && callState.peerConnection) {
@@ -2558,12 +2529,10 @@
             }
         });
 
-        // Listen for late offer if we didn't have one
         callState.offerListenerRef = database.ref('calls/' + roomId + '/offer');
         callState.offerListenerRef.on('value', async (snap) => {
             let offer = snap.val();
             if(offer && !callState.isCaller && callState.peerConnection && !callState.offerProcessed) {
-                // Check if it's a new offer (object with type+sdp, not what we already processed)
                 if(typeof offer === 'object' && offer.type && !callState.answerProcessed) {
                     callState.offerProcessed = true;
                     try {
@@ -2577,7 +2546,6 @@
         });
     }
 
-    // Decline incoming call
     function declineIncomingCall() {
         clearTimeout(callState.incomingTimeout);
         stopRingtone();
@@ -2585,7 +2553,6 @@
 
         if(callState.callRoomId) {
             database.ref('calls/' + callState.callRoomId + '/status').set('declined');
-            // Save to call history as missed/declined
             saveCallHistory(callState.targetEmail, callState.callType, 'declined', 0);
             setTimeout(() => {
                 database.ref('calls/' + callState.callRoomId).remove();
@@ -2650,9 +2617,9 @@
     }
     function togglePIPSize() { document.getElementById('localVideoWrap').classList.toggle('minimized'); }
 
-    // ============ DRAGGABLE PIP VIDEO (WhatsApp-style) ============
+    // ============ DRAGGABLE PIP VIDEO ============
     (function(){
-        let pipEl = null, isDragging = false, startX = 0, startY = 0, offsetX = 0, offsetY = 0, hasMoved = false;
+        let pipEl = null, isDragging = false, offsetX = 0, offsetY = 0, hasMoved = false;
 
         function initPipDrag(){
             pipEl = document.getElementById('localVideoWrap');
@@ -2686,7 +2653,6 @@
             let maxY = window.innerHeight - pipEl.offsetHeight;
             newX = Math.max(4, Math.min(newX, maxX - 4));
             newY = Math.max(4, Math.min(newY, maxY - 4));
-            // Remove right/top positioning, use left/top
             pipEl.style.right = 'auto';
             pipEl.style.top = newY + 'px';
             pipEl.style.left = newX + 'px';
@@ -2694,21 +2660,18 @@
             if(e.cancelable) e.preventDefault();
         }
 
-        function onDragEnd(e){
+        function onDragEnd(){
             if(!isDragging) return;
             isDragging = false;
-            // If user just tapped without dragging, toggle size
             if(!hasMoved){ togglePIPSize(); }
         }
 
-        // Initialize when DOM is ready
         if(document.readyState !== 'loading') initPipDrag();
         else document.addEventListener('DOMContentLoaded', initPipDrag);
     })();
 
     // ============ END CALL ============
     function endCall(skipNotify) {
-        // Save call history before cleanup
         if(callState.targetEmail && callState.callRoomId) {
             let duration = callState.callConnected ? Math.floor((Date.now() - callState.callStartTime) / 1000) : 0;
             let status = callState.callConnected ? 'ended' : 'cancelled';
@@ -2821,7 +2784,6 @@
             allCalls.forEach(c => {
                 let uInfo = getUserInfoByEmail(c.contact);
                 let avatarHtml = uInfo.avatar ? '<img src="' + uInfo.avatar + '">' : uInfo.username.charAt(0).toUpperCase();
-                let isIncoming = c.status === 'declined'; // simplified
                 let statusIcon = '', statusText = '', statusClass = '';
 
                 if(c.status === 'ended') {
