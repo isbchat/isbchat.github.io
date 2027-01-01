@@ -13,13 +13,11 @@
 
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
 
     <!-- PDF.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-
-    <!-- Google Login API -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <style>
         /* ============ DESIGN TOKENS ============ */
@@ -598,7 +596,6 @@
         .call-quality.medium{ color:#FFB300; }
         .call-quality.poor{ color:#E91E63; }
 
-
         /* ============ DROPDOWN MENU ============ */
         .dropdown-backdrop{ display:none; position:fixed; inset:0; z-index:998; }
         .dropdown-backdrop.active{ display:block; }
@@ -623,7 +620,6 @@
         .dropdown-item.danger i{ color:var(--danger); }
         .dropdown-item.success i{ color:var(--success); }
         .dropdown-divider{ height:1px; background:var(--border); margin:4px 0; }
-
 
         /* ============ CALL HISTORY TAB ============ */
         .call-history-item{
@@ -690,7 +686,11 @@
                 <i class="material-icons shield-icon">fingerprint</i>
                 <div class="auth-title">ISB Premium</div>
                 <div class="auth-sub">End-to-End Encrypted Secure Messenger</div>
-                <div id="googleButtonContainer" style="display:flex; justify-content:center; min-height:50px;"></div>
+                <div id="googleButtonContainer" style="display:flex; justify-content:center; min-height:50px;">
+                    <button class="btn-primary" onclick="signInWithGoogle()" style="display:flex; align-items:center; justify-content:center; gap:10px; border-radius:28px;">
+                        <i class="material-icons">login</i> Continue with Google
+                    </button>
+                </div>
                 <div class="auth-tag"><i class="material-icons">lock</i> 256-bit Encryption</div>
             </div>
         </div>
@@ -711,7 +711,7 @@
             <div class="dropdown-item" onclick="closeAllDropdowns(); openNewChatModal()"><i class="material-icons">person_add</i> New Chat</div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-item" onclick="closeAllDropdowns(); toggleDarkMode()"><i class="material-icons">dark_mode</i> Dark Mode</div>
-            <div class="dropdown-item" onclick="closeAllDropdowns(); switchNav('settingsTab', document.querySelectorAll('.nav-item')[2])"><i class="material-icons">settings</i> Settings</div>
+            <div class="dropdown-item" onclick="closeAllDropdowns(); switchNav('settingsTab', document.querySelectorAll('.nav-item')[3])"><i class="material-icons">settings</i> Settings</div>
             <div class="dropdown-item" onclick="closeAllDropdowns(); showAbout()"><i class="material-icons">info</i> About</div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-item danger" onclick="closeAllDropdowns(); logoutUser()"><i class="material-icons">logout</i> Log Out</div>
@@ -1080,18 +1080,20 @@
 <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-    const ISB_CLIENT_ID = "1091629496669-5881hgv7d4t01eepcq60u8mmdkguc1cn.apps.googleusercontent.com";
     const firebaseConfig = { apiKey: "AIzaSyA-d_mtHg1Age9ZggTWF3ABhUd_xn2PDKM", authDomain: "isb-messenger-75093.firebaseapp.com", databaseURL: "https://isb-messenger-75093-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "isb-messenger-75093", storageBucket: "isb-messenger-75093.firebasestorage.app", messagingSenderId: "970755431087", appId: "1:970755431087:web:09171e2ebca48e1b91125a" };
-    firebase.initializeApp(firebaseConfig); const database = firebase.database();
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
 
     const themes = [ { id: "default", color: "#3F51B5" }, { id: "dark", color: "#121212" }, { id: "telegram", color: "#2AABEE" }, { id: "sunset", color: "#FF5722" }, { id: "forest", color: "#2E7D32" }, { id: "ruby", color: "#E91E63" }, { id: "cyberpunk", color: "#00E5FF" }, { id: "coffee", color: "#795548" }, { id: "mint", color: "#00BFA5" }, { id: "gold", color: "#FFB300" }, { id: "orchid", color: "#9C27B0" }, { id: "amoled", color: "#000000" } ];
 
-    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈"," sunshine","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
+    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈","☀️","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
 
     let currentUserEmail = null, currentUsername = null, currentAvatar = null;
     let currentChatContact = null, isGroupChat = false;
     let selectedFileData = null, selectedFileName = null, statusFileData = null, tempSetupAvatarData = null;
     let isListeningToFirebase = false;
+    let isUsersListenerActive = false;
 
     let APP_STATE = { msgs: [], groups: [], statuses: [], users: {} };
     window.statusPlaylist = [];
@@ -1102,7 +1104,6 @@
     let activeToastTimers = [];
     function showToast(msg, type='info', duration=2800){
         let c = document.getElementById('toastContainer');
-        // Clear existing toasts — only show one at a time
         c.innerHTML = '';
         activeToastTimers.forEach(t => clearTimeout(t));
         activeToastTimers = [];
@@ -1124,19 +1125,35 @@
     function openModal(id){ document.getElementById(id).classList.add('active'); }
     function closeModal(id){ document.getElementById(id).classList.remove('active'); }
 
-    // ============ INIT ============
+    // ============ INIT & FIREBASE AUTH ============
     window.onload = function() {
         applyTheme(localStorage.getItem('isb_theme') || 'default');
         let savedFont = localStorage.getItem('isb_fontsize');
-        if(savedFont){ document.body.style.fontSize = savedFont; let lbl = document.getElementById('fontSizeLabel'); if(lbl){ let m = {'14px':'Small','15px':'Medium','17px':'Large'}; lbl.innerText = m[savedFont] || 'Medium'; } }
-        initEmojiGrid();
-        currentUserEmail = localStorage.getItem("isb_email");
-        if(currentUserEmail) initAppFlow();
-        else {
-            if(typeof google !== 'undefined') {
-                try { google.accounts.id.initialize({ client_id: ISB_CLIENT_ID, callback: handleCredentialResponse }); google.accounts.id.renderButton(document.getElementById("googleButtonContainer"), { theme: "filled_blue", size: "large", text: "continue_with", shape:"pill" }); } catch(e) {}
-            }
+        if(savedFont){
+            document.body.style.fontSize = savedFont;
+            let lbl = document.getElementById('fontSizeLabel');
+            if(lbl){ let m = {'14px':'Small','15px':'Medium','17px':'Large'}; lbl.innerText = m[savedFont] || 'Medium'; }
         }
+        initEmojiGrid();
+
+        auth.onAuthStateChanged((user) => {
+            if (user && user.email) {
+                currentUserEmail = user.email;
+                localStorage.setItem("isb_email", currentUserEmail);
+                initAppFlow();
+            } else {
+                currentUserEmail = null;
+                localStorage.removeItem("isb_email");
+                hideLoading();
+                document.getElementById('mainApp').style.display = 'none';
+                document.getElementById('authScreen').style.display = 'flex';
+            }
+        }, (err) => {
+            console.error("Auth State Error:", err);
+            hideLoading();
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'flex';
+        });
     };
 
     function applyTheme(themeId) {
@@ -1170,27 +1187,39 @@
         showToast('Font: ' + next.label, 'success', 1200);
     }
 
-    function handleCredentialResponse(response) {
+    async function signInWithGoogle() {
         try {
-            let base64 = response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-            let jsonPayload = decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-            currentUserEmail = JSON.parse(jsonPayload).email; localStorage.setItem("isb_email", currentUserEmail); initAppFlow();
+            showLoading('Signing in...');
+            const provider = new firebase.auth.GoogleAuthProvider();
+            await auth.signInWithPopup(provider);
+            hideLoading();
             showToast('Welcome to ISB Premium!', 'success');
-        } catch(e) { showToast("Login Failed", 'error'); }
+        } catch(e) {
+            hideLoading();
+            console.error("Google Sign-In Error:", e);
+            showToast("Login Failed: " + (e.message || e.code), 'error', 4000);
+        }
     }
 
-    function logoutUser() {
+    async function logoutUser() {
         if(!confirm("Are you sure you want to log out?")) return;
+        try { await auth.signOut(); } catch(e) {}
         localStorage.removeItem("isb_email");
         location.reload();
     }
 
     function initAppFlow() {
-        document.getElementById('authScreen').style.display = 'none';
+        if(isUsersListenerActive) return;
+        isUsersListenerActive = true;
+
+        showLoading('Loading profile...');
 
         database.ref('users').on('value', snapshot => {
+            hideLoading();
             APP_STATE.users = snapshot.val() || {};
             let foundUname = Object.keys(APP_STATE.users).find(k => APP_STATE.users[k].email === currentUserEmail);
+
+            document.getElementById('authScreen').style.display = 'none';
 
             if(foundUname) {
                 currentUsername = foundUname;
@@ -1214,6 +1243,13 @@
                 document.getElementById('cancelSetupBtn').style.display = 'none';
                 openModal('setupProfileModal');
             }
+        }, error => {
+            hideLoading();
+            isUsersListenerActive = false;
+            console.error("Database Users Read Error:", error);
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'flex';
+            showToast("Database Error: " + (error.code || "Permission Denied"), 'error', 4000);
         });
     }
 
@@ -1240,20 +1276,25 @@
         let uNameInput = document.getElementById('setupUsernameInput').value.trim().toLowerCase();
         if(uNameInput.length < 3) return showToast("Username must be at least 3 characters.", 'error');
         if(uNameInput.includes(" ")) return showToast("Username cannot contain spaces.", 'error');
-        // Check against Firebase live (not just local cache)
-        let snap = await database.ref('users/' + uNameInput).once('value');
-        if(snap.exists() && snap.val().email !== currentUserEmail) {
-            return showToast("Username already taken! Try another.", 'error');
+        try {
+            let snap = await database.ref('users/' + uNameInput).once('value');
+            if(snap.exists() && snap.val().email !== currentUserEmail) {
+                return showToast("Username already taken! Try another.", 'error');
+            }
+
+            showLoading('Saving profile...');
+            if(currentUsername && currentUsername !== uNameInput) { await database.ref('users/' + currentUsername).remove(); }
+
+            let finalAvatar = tempSetupAvatarData || currentAvatar || "";
+            await database.ref('users/' + uNameInput).set({ email: currentUserEmail, avatar: finalAvatar });
+            document.getElementById('setupProfileModal').classList.remove('active');
+            hideLoading();
+            showToast('Profile saved successfully!', 'success');
+        } catch(e) {
+            hideLoading();
+            console.error("Save Profile Error:", e);
+            showToast("Failed to save profile: " + (e.code || e.message), 'error', 4000);
         }
-
-        showLoading('Saving profile...');
-        if(currentUsername && currentUsername !== uNameInput) { await database.ref('users/' + currentUsername).remove(); }
-
-        let finalAvatar = tempSetupAvatarData || currentAvatar || "";
-        await database.ref('users/' + uNameInput).set({ email: currentUserEmail, avatar: finalAvatar });
-        document.getElementById('setupProfileModal').classList.remove('active');
-        hideLoading();
-        showToast('Profile saved successfully!', 'success');
     }
 
     // Real-time username availability checker
@@ -1264,7 +1305,6 @@
         let icon = document.getElementById('usernameCheckIcon');
         let status = document.getElementById('usernameStatusText');
 
-        // Reset
         icon.style.display = 'none';
         status.innerText = '';
         status.style.color = '';
@@ -1273,7 +1313,6 @@
         if(val.length < 3){ status.innerText = 'Too short (min 3 chars)'; status.style.color = 'var(--text-muted)'; return; }
         if(val.includes(' ')){ status.innerText = 'No spaces allowed'; status.style.color = 'var(--danger)'; icon.style.display='block'; icon.style.color='var(--danger)'; icon.innerText='cancel'; return; }
 
-        // Debounce
         clearTimeout(usernameCheckTimer);
         icon.style.display = 'block';
         icon.style.color = 'var(--text-muted)';
@@ -1282,14 +1321,12 @@
         status.style.color = 'var(--text-muted)';
 
         usernameCheckTimer = setTimeout(async () => {
-            // Check local cache first (fast)
             if(APP_STATE.users[val] && APP_STATE.users[val].email !== currentUserEmail){
                 icon.style.color = 'var(--danger)';
                 icon.innerText = 'cancel';
                 status.innerText = 'Username already taken';
                 status.style.color = 'var(--danger)';
             } else {
-                // Double check against Firebase (in case cache is stale)
                 try {
                     let snap = await database.ref('users/' + val).once('value');
                     if(snap.exists() && snap.val().email !== currentUserEmail){
@@ -1304,7 +1341,6 @@
                         status.style.color = 'var(--success)';
                     }
                 } catch(e){
-                    // Fallback to local check
                     icon.style.color = 'var(--success)';
                     icon.innerText = 'check_circle';
                     status.innerText = 'Available!';
@@ -1339,8 +1375,9 @@
                 canvas.width = MAX_WIDTH; canvas.height = img.height * scaleSize;
                 let ctx = canvas.getContext("2d"); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                 let newAv = canvas.toDataURL("image/jpeg", 0.7);
-                database.ref('users/' + currentUsername).update({ avatar: newAv });
-                showToast('Profile photo updated!', 'success');
+                database.ref('users/' + currentUsername).update({ avatar: newAv })
+                    .then(() => showToast('Profile photo updated!', 'success'))
+                    .catch(err => showToast('Update failed: ' + err.code, 'error'));
             }
             img.src = evt.target.result;
         };
@@ -1359,7 +1396,6 @@
         database.ref('messages').on('child_added', function(snapshot) {
             let m = snapshot.val(); if(!m) return; m.fbKey = snapshot.key;
             if (!APP_STATE.msgs.some(msg => msg.id === m.id)) {
-                // Skip messages from blocked users
                 let blocked = JSON.parse(localStorage.getItem('isb_blocked') || '[]');
                 if(blocked.includes(m.from)) return;
 
@@ -1370,31 +1406,30 @@
                     if(currentChatContact && ((!m.isGroup && ((m.from===currentUserEmail && m.to===currentChatContact) || (m.from===currentChatContact && m.to===currentUserEmail))) || (m.isGroup && m.to===currentChatContact))) {
                         appendSingleMessage(m);
                     } else if(m.to === currentUserEmail || (m.isGroup && APP_STATE.groups.some(g=>g.id===m.to && g.members.includes(currentUserEmail)))) {
-                        // Show ONE toast per sender, replace previous
                         let senderName = getUserInfoByEmail(m.from).username;
                         showToast(senderName + ' sent a message', 'info', 3500);
                     }
                 }
             }
-        });
+        }, err => console.error("Messages Read Error:", err));
 
         database.ref('messages').on('child_removed', function(snapshot) {
             let removedMsg = snapshot.val(); APP_STATE.msgs = APP_STATE.msgs.filter(m => m.id !== removedMsg.id);
             let el = document.getElementById(`msg_${removedMsg.id}`); if(el) el.remove(); loadChatsList();
-        });
+        }, err => console.error("Messages Remove Listener Error:", err));
 
         database.ref('groups').on('child_added', function(snapshot) {
-            let g = snapshot.val(); if(g && g.members.includes(currentUserEmail)) { if(!APP_STATE.groups.some(grp => grp.id === g.id)) { APP_STATE.groups.push(g); loadChatsList(); } }
-        });
+            let g = snapshot.val(); if(g && g.members && g.members.includes(currentUserEmail)) { if(!APP_STATE.groups.some(grp => grp.id === g.id)) { APP_STATE.groups.push(g); loadChatsList(); } }
+        }, err => console.error("Groups Read Error:", err));
 
         database.ref('statuses').on('child_added', function(snapshot) {
             let s = snapshot.val(); s.fbKey = snapshot.key;
             if(s) { if(!APP_STATE.statuses.some(st => st.id === s.id)) { APP_STATE.statuses.push(s); loadStatusList(); } }
-        });
+        }, err => console.error("Statuses Read Error:", err));
 
         database.ref('statuses').on('child_removed', function(snapshot) {
             let removedSts = snapshot.val(); APP_STATE.statuses = APP_STATE.statuses.filter(s => s.id !== removedSts.id); loadStatusList();
-        });
+        }, err => console.error("Statuses Remove Listener Error:", err));
     }
 
     function switchNav(tabId, el) {
@@ -1499,8 +1534,9 @@
             else { if(val.startsWith("@")) val = val.substring(1); if(APP_STATE.users[val]) gEmails.push(APP_STATE.users[val].email); }
         }
 
-        database.ref('groups').push({ id: 'grp_' + Date.now(), name: gName, members: [...new Set(gEmails)], createdBy: currentUserEmail });
-        closeModal('newGroupModal'); showToast("Group created securely!", 'success');
+        database.ref('groups').push({ id: 'grp_' + Date.now(), name: gName, members: [...new Set(gEmails)], createdBy: currentUserEmail })
+            .then(() => { closeModal('newGroupModal'); showToast("Group created securely!", 'success'); })
+            .catch(err => showToast("Failed to create group: " + err.code, 'error'));
     }
 
     function filterChats(){
@@ -1517,7 +1553,6 @@
         APP_STATE.msgs.forEach(m => {
             if(!m.isGroup && (m.from === currentUserEmail || m.to === currentUserEmail)) {
                 let other = (m.from === currentUserEmail) ? m.to : m.from;
-                // Don't show blocked users in chat list
                 if(blocked.includes(other)) return;
                 if(!contacts[other]) contacts[other] = { email: other, lastMsg: m.payload.length > 500 ? "Media / File" : "Encrypted Message", time: m.time, isGroup: false, unread: 0 };
                 else { contacts[other].time = m.time; contacts[other].lastMsg = m.payload.length > 500 ? "Media / File" : "Encrypted Message"; }
@@ -1525,7 +1560,7 @@
         });
         APP_STATE.groups.forEach(g => { contacts[g.id] = { email: g.id, name: g.name, lastMsg: "Tap to view group", time: "Active", isGroup: true }; });
 
-        let entries = Object.values(contacts).sort((a,b)=>0); // keep insertion order
+        let entries = Object.values(contacts).sort((a,b)=>0);
         if(entries.length === 0){
             document.getElementById("chatsList").innerHTML = `<div class="empty-state"><i class="material-icons">forum</i><h3>No Messages Yet</h3><p>Tap the + button below to start a new encrypted conversation.</p></div>`;
             return;
@@ -1637,7 +1672,7 @@
             await database.ref('messages').push({ id: Date.now() + Math.random().toString().substring(2,8), from: currentUserEmail, to: currentChatContact, payload: encryptedPayload, time: new Date().toLocaleString(), isGroup: isGroupChat });
             input.value = ""; cancelSelectedFile(); sendBtn.disabled = false; input.disabled = false; input.focus();
             setTimeout(() => { document.getElementById('chatMessagesBox').scrollTop = document.getElementById('chatMessagesBox').scrollHeight; }, 100);
-        } catch(e) { showToast("Encryption Error", 'error'); sendBtn.disabled = false; input.disabled = false; }
+        } catch(e) { showToast("Send Error: " + (e.code || "Failed"), 'error'); sendBtn.disabled = false; input.disabled = false; }
     }
 
     async function shareSelectedMsg() {
@@ -1710,10 +1745,15 @@
         }
         closeStatusModal();
         showLoading('Posting status...');
-        let encrypted = await runISBText(payloadToEncrypt, currentUserEmail, true);
-        await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: encrypted, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString() });
-        hideLoading();
-        showToast('Status posted!', 'success');
+        try {
+            let encrypted = await runISBText(payloadToEncrypt, currentUserEmail, true);
+            await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: encrypted, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString() });
+            hideLoading();
+            showToast('Status posted!', 'success');
+        } catch(e) {
+            hideLoading();
+            showToast('Status failed: ' + (e.code || e.message), 'error');
+        }
     }
 
     async function loadStatusList() {
@@ -1982,7 +2022,6 @@
     function openContactInfo(){
         if(!currentChatContact) return;
         let uInfo = getUserInfoByEmail(currentChatContact);
-        let avatar = uInfo.avatar ? '<img src="'+uInfo.avatar+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;">' : '<div style="width:60px;height:60px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;">'+uInfo.username.charAt(0).toUpperCase()+'</div>';
         let msgCount = APP_STATE.msgs.filter(m => !m.isGroup && ((m.from===currentUserEmail&&m.to===currentChatContact)||(m.from===currentChatContact&&m.to===currentUserEmail))).length;
         showToast(uInfo.username + ' | ' + msgCount + ' messages | ' + currentChatContact, 'info', 3500);
     }
@@ -2038,7 +2077,7 @@
         localStorage.setItem('isb_blocked', JSON.stringify(blocked));
         updateBlockedCount();
         showToast('User unblocked', 'success');
-        openBlockedUsers(); // refresh list
+        openBlockedUsers();
     }
     function updateBlockedCount(){
         let blocked = JSON.parse(localStorage.getItem('isb_blocked') || '[]');
@@ -2107,10 +2146,7 @@
     }
     function syncDrive(){ let ic=document.getElementById('syncIcon'); ic.classList.add('animate-spin'); setTimeout(()=>{ ic.classList.remove('animate-spin'); showToast('Sync complete', 'success', 1500); }, 1200); }
 
-    // ============ WEBRTC CALLING ENGINE (FIXED) ============
-    // Uses Firebase Realtime Database as signaling channel
-    // Fixed: unique call IDs, proper offer-before-ring, callee ringtone
-
+    // ============ WEBRTC CALLING ENGINE ============
     let callState = {
         peerConnection: null,
         localStream: null,
@@ -2149,12 +2185,10 @@
         ]
     };
 
-    // Generate a UNIQUE call room id per session (timestamp + random)
     function getCallRoomId() {
         return 'call_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
     }
 
-    // Get user media
     async function getLocalMedia(isVideo) {
         let constraints = {
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -2168,18 +2202,15 @@
         }
     }
 
-    // Start voice call
     async function startVoiceCall() {
         if(isGroupChat) { showToast('Calls are for individual chats only', 'error'); return; }
         await initiateCall(false);
     }
-    // Start video call
     async function startVideoCall() {
         if(isGroupChat) { showToast('Calls are for individual chats only', 'error'); return; }
         await initiateCall(true);
     }
 
-    // Initiate a call (CALLER side)
     async function initiateCall(isVideo) {
         if(!currentChatContact) { showToast('Open a chat first', 'error'); return; }
         if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2189,13 +2220,12 @@
             showToast('WebRTC not supported on this browser', 'error'); return;
         }
 
-        // Clean any existing call
         if(callState.peerConnection) { cleanupCall(false, true); }
 
         callState.callType = isVideo ? 'video' : 'voice';
         callState.isCaller = true;
         callState.targetEmail = currentChatContact;
-        callState.callRoomId = getCallRoomId(); // unique per session
+        callState.callRoomId = getCallRoomId();
         callState.callConnected = false;
 
         let uInfo = getUserInfoByEmail(currentChatContact);
@@ -2203,7 +2233,6 @@
         setCallStatus('Ringing...');
         showCallScreen();
 
-        // Get local media FIRST
         try {
             callState.localStream = await getLocalMedia(isVideo);
             attachLocalStream(isVideo);
@@ -2213,16 +2242,12 @@
             return;
         }
 
-        // Create peer connection and offer BEFORE writing to Firebase
-        // This way the caller is ready to receive the answer immediately
         callState.peerConnection = createPeerConnection();
 
         try {
             let offer = await callState.peerConnection.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
             await callState.peerConnection.setLocalDescription(offer);
 
-            // NOW write the call invitation WITH the offer to Firebase
-            // Callee gets everything at once: caller info, type, AND the SDP offer
             await database.ref('calls/' + callState.callRoomId).set({
                 caller: currentUserEmail,
                 callee: currentChatContact,
@@ -2232,7 +2257,6 @@
                 timestamp: Date.now()
             });
 
-            // --- FCM Notification Trigger ---
             try {
                 database.ref('users/' + uInfo.username).once('value').then((snap) => {
                     let userData = snap.val();
@@ -2244,13 +2268,9 @@
                 console.log("Notification Error:", e);
             }
 
-            // Listen for answer and ICE candidates
             setupSignalingListeners();
-
-            // Play ringback tone (caller hears this)
             playRingbackTone();
 
-            // Auto-timeout: 45s no answer
             callState.callTimeout = setTimeout(() => {
                 if(!callState.callConnected) {
                     showToast('No answer. Call ended.', 'info');
@@ -2265,7 +2285,6 @@
         }
     }
 
-    // Setup call screen UI
     function setupCallScreenUI(uInfo, isVideo) {
         document.getElementById('callName').innerText = uInfo.username;
         let avatar = document.getElementById('callAvatarBig');
@@ -2323,7 +2342,6 @@
         }
     }
 
-    // Create RTCPeerConnection
     function createPeerConnection() {
         let pc = new RTCPeerConnection(CALL_RTC_CONFIG);
 
@@ -2340,7 +2358,6 @@
                 attachRemoteStream();
             }
             callState.remoteStream.addTrack(event.track);
-            // Try to play audio
             let ra = document.getElementById('remoteAudio');
             if(ra && ra.play) { ra.play().catch(()=>{}); }
             let rv = document.getElementById('remoteVideo');
@@ -2380,12 +2397,10 @@
         return pc;
     }
 
-    // Set up Firebase signaling listeners (CALLER side: listen for answer)
     function setupSignalingListeners() {
         let roomId = callState.callRoomId;
         let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
 
-        // Listen for answer from callee
         callState.answerListenerRef = database.ref('calls/' + roomId + '/answer');
         callState.answerListenerRef.on('value', async (snap) => {
             let answer = snap.val();
@@ -2397,7 +2412,6 @@
             }
         });
 
-        // Listen for ICE candidates from peer
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
             let candidate = snap.val();
@@ -2406,7 +2420,6 @@
             }
         });
 
-        // Listen for call end from peer
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
         callState.endListenerRef.on('value', (snap) => {
             if(snap.val() === true && callState.peerConnection) {
@@ -2415,7 +2428,6 @@
             }
         });
 
-        // Listen for status changes
         callState.statusListenerRef = database.ref('calls/' + roomId + '/status');
         callState.statusListenerRef.on('value', (snap) => {
             let status = snap.val();
@@ -2429,7 +2441,6 @@
     }
 
     // ============ INCOMING CALL HANDLING ============
-    // Listen for incoming calls globally
     function listenForIncomingCalls() {
         database.ref('calls').on('child_added', (snapshot) => {
             let callData = snapshot.val();
@@ -2437,9 +2448,7 @@
             if(callData.callee !== currentUserEmail) return;
             if(callData.caller === currentUserEmail) return;
 
-            // Don't show if already in a call
             if(callState.peerConnection || document.getElementById('incomingCallModal').classList.contains('active')) {
-                // Auto-reject if busy
                 database.ref('calls/' + snapshot.key + '/status').set('declined');
                 return;
             }
@@ -2452,7 +2461,7 @@
             callState.callConnected = false;
 
             showIncomingCallUI(callData);
-        });
+        }, err => console.error("Incoming Calls Read Error:", err));
     }
 
     function showIncomingCallUI(callData) {
@@ -2466,20 +2475,14 @@
         document.getElementById('icAcceptIcon').innerText = isVideo ? 'videocam' : 'call';
 
         document.getElementById('incomingCallModal').classList.add('active');
-
-        // Play ringtone (callee hears this)
         playRingtone();
-
-        // Vibrate if supported
         if(navigator.vibrate) navigator.vibrate([500, 300, 500]);
 
-        // Auto-dismiss after 45s
         callState.incomingTimeout = setTimeout(() => {
             declineIncomingCall();
         }, 45000);
     }
 
-    // Accept incoming call (CALLEE side)
     async function acceptIncomingCall() {
         clearTimeout(callState.incomingTimeout);
         stopRingtone();
@@ -2494,7 +2497,6 @@
         setCallStatus('Connecting...');
         showCallScreen();
 
-        // Get local media
         try {
             callState.localStream = await getLocalMedia(isVideo);
             attachLocalStream(isVideo);
@@ -2505,23 +2507,18 @@
             return;
         }
 
-        // Create peer connection
         callState.peerConnection = createPeerConnection();
 
-        // The offer was already included in the call data - set it as remote description
         let offer = callState.incomingCallData.offer;
         if(offer) {
             try {
                 await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
-                // Create answer
                 let answer = await callState.peerConnection.createAnswer();
                 await callState.peerConnection.setLocalDescription(answer);
 
-                // Write answer to Firebase + update status to accepted
                 await database.ref('calls/' + callState.callRoomId + '/answer').set({ type: answer.type, sdp: answer.sdp });
                 await database.ref('calls/' + callState.callRoomId + '/status').set('accepted');
 
-                // Set up listeners for ICE and end
                 setupCalleeListeners();
             } catch(e) {
                 console.error('Answer creation error:', e);
@@ -2529,18 +2526,15 @@
                 endCall();
             }
         } else {
-            // No offer in call data - fallback to old flow
             await database.ref('calls/' + callState.callRoomId + '/status').set('accepted');
             setupCalleeListeners();
         }
     }
 
-    // Set up listeners for CALLEE side
     function setupCalleeListeners() {
         let roomId = callState.callRoomId;
         let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
 
-        // Listen for ICE candidates from caller
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
             let candidate = snap.val();
@@ -2549,7 +2543,6 @@
             }
         });
 
-        // Listen for call end from caller
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
         callState.endListenerRef.on('value', (snap) => {
             if(snap.val() === true && callState.peerConnection) {
@@ -2558,12 +2551,10 @@
             }
         });
 
-        // Listen for late offer if we didn't have one
         callState.offerListenerRef = database.ref('calls/' + roomId + '/offer');
         callState.offerListenerRef.on('value', async (snap) => {
             let offer = snap.val();
             if(offer && !callState.isCaller && callState.peerConnection && !callState.offerProcessed) {
-                // Check if it's a new offer (object with type+sdp, not what we already processed)
                 if(typeof offer === 'object' && offer.type && !callState.answerProcessed) {
                     callState.offerProcessed = true;
                     try {
@@ -2577,7 +2568,6 @@
         });
     }
 
-    // Decline incoming call
     function declineIncomingCall() {
         clearTimeout(callState.incomingTimeout);
         stopRingtone();
@@ -2585,7 +2575,6 @@
 
         if(callState.callRoomId) {
             database.ref('calls/' + callState.callRoomId + '/status').set('declined');
-            // Save to call history as missed/declined
             saveCallHistory(callState.targetEmail, callState.callType, 'declined', 0);
             setTimeout(() => {
                 database.ref('calls/' + callState.callRoomId).remove();
@@ -2650,9 +2639,9 @@
     }
     function togglePIPSize() { document.getElementById('localVideoWrap').classList.toggle('minimized'); }
 
-    // ============ DRAGGABLE PIP VIDEO (WhatsApp-style) ============
+    // ============ DRAGGABLE PIP VIDEO ============
     (function(){
-        let pipEl = null, isDragging = false, startX = 0, startY = 0, offsetX = 0, offsetY = 0, hasMoved = false;
+        let pipEl = null, isDragging = false, offsetX = 0, offsetY = 0, hasMoved = false;
 
         function initPipDrag(){
             pipEl = document.getElementById('localVideoWrap');
@@ -2686,7 +2675,6 @@
             let maxY = window.innerHeight - pipEl.offsetHeight;
             newX = Math.max(4, Math.min(newX, maxX - 4));
             newY = Math.max(4, Math.min(newY, maxY - 4));
-            // Remove right/top positioning, use left/top
             pipEl.style.right = 'auto';
             pipEl.style.top = newY + 'px';
             pipEl.style.left = newX + 'px';
@@ -2697,18 +2685,15 @@
         function onDragEnd(e){
             if(!isDragging) return;
             isDragging = false;
-            // If user just tapped without dragging, toggle size
             if(!hasMoved){ togglePIPSize(); }
         }
 
-        // Initialize when DOM is ready
         if(document.readyState !== 'loading') initPipDrag();
         else document.addEventListener('DOMContentLoaded', initPipDrag);
     })();
 
     // ============ END CALL ============
     function endCall(skipNotify) {
-        // Save call history before cleanup
         if(callState.targetEmail && callState.callRoomId) {
             let duration = callState.callConnected ? Math.floor((Date.now() - callState.callStartTime) / 1000) : 0;
             let status = callState.callConnected ? 'ended' : 'cancelled';
@@ -2821,7 +2806,6 @@
             allCalls.forEach(c => {
                 let uInfo = getUserInfoByEmail(c.contact);
                 let avatarHtml = uInfo.avatar ? '<img src="' + uInfo.avatar + '">' : uInfo.username.charAt(0).toUpperCase();
-                let isIncoming = c.status === 'declined'; // simplified
                 let statusIcon = '', statusText = '', statusClass = '';
 
                 if(c.status === 'ended') {
@@ -2859,6 +2843,9 @@
                 html += '</div>';
             });
             list.innerHTML = html;
+        }, (err) => {
+            console.error("Call History Read Error:", err);
+            list.innerHTML = '<div class="empty-state"><i class="material-icons">error_outline</i><h3>Failed to Load</h3><p>Could not fetch call history.</p></div>';
         });
     }
 
@@ -2991,8 +2978,8 @@
     }
 
     function sendPushNotification(targetToken, callerName, callType) {
-        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby3byPFgiaeZtHULc59fLSmn3jDkPTUVr6P99c0q_CAd3IInLgY4f1etqDiqdhyHoUllw/exec"; 
-        
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby3byPFgiaeZtHULc59fLSmn3jDkPTUVr6P99c0q_CAd3IInLgY4f1etqDiqdhyHoUllw/exec";
+
         let notificationData = {
             "token": targetToken,
             "title": callerName + " is calling...",
