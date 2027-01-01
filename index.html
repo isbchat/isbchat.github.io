@@ -14,7 +14,6 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
 
     <!-- PDF.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -676,29 +675,6 @@
         @media(prefers-reduced-motion:reduce){
             *{ animation-duration:.01ms!important; transition-duration:.01ms!important; }
         }
-
-        /* ============ v4.0 ADDITIONS ============ */
-        .bubble{ white-space:pre-wrap; word-break:break-word; }
-        .build-stamp{ font-size:11px; color:var(--text-light); text-align:center; padding:4px 16px 26px; letter-spacing:.2px; }
-        .conn-banner{ position:fixed; top:0; left:0; right:0; z-index:6000; background:var(--danger); color:#fff; font-size:12.5px; font-weight:600; text-align:center; padding:6px 12px; transform:translateY(-110%); transition:transform .25s var(--easing); }
-        .conn-banner.show{ transform:translateY(0); }
-        .unread-badge{ min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--primary); color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; }
-        .unread-badge.zero{ display:none; }
-        .date-sep{ align-self:center; font-size:11.5px; font-weight:700; color:var(--text-muted); background:var(--surface-2); border:1px solid var(--border); padding:3px 12px; border-radius:12px; margin:8px 0 4px; }
-        .bubble-reply{ border-left:3px solid var(--primary); padding:4px 8px; margin-bottom:5px; border-radius:6px; background:rgba(63,81,181,.09); font-size:12px; }
-        .bubble-reply .br-name{ font-weight:700; color:var(--primary); display:block; }
-        .bubble-reply .br-text{ color:var(--text-muted); display:block; max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .reply-bar{ display:none; align-items:center; gap:8px; padding:8px 12px; background:var(--surface-2); border-top:1px solid var(--border); }
-        .reply-bar.active{ display:flex; }
-        .reply-bar .rb-body{ flex:1; min-width:0; border-left:3px solid var(--primary); padding-left:8px; }
-        .reply-bar .rb-name{ font-size:12px; font-weight:700; color:var(--primary); }
-        .reply-bar .rb-text{ font-size:12.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .reply-bar .material-icons{ cursor:pointer; color:var(--text-muted); }
-        .typing-line{ font-size:12px; color:var(--text-muted); display:inline-flex; align-items:center; gap:6px; }
-        .typing-dots span{ width:4px; height:4px; border-radius:50%; background:var(--text-muted); display:inline-block; animation:typingBounce 1.2s infinite; margin-right:2px; }
-        .typing-dots span:nth-child(2){ animation-delay:.15s; }
-        .typing-dots span:nth-child(3){ animation-delay:.3s; }
-        @keyframes typingBounce{ 0%,60%,100%{ transform:translateY(0); opacity:.4; } 30%{ transform:translateY(-4px); opacity:1; } }
     </style>
 </head>
 <body data-theme="default">
@@ -842,15 +818,14 @@
                     <div class="settings-row-item" onclick="showAbout()">
                         <i class="material-icons row-ic">info</i>
                         <div class="row-label">App Info</div>
-                        <div class="row-value">v4.0 Premium</div>
+                        <div class="row-value">v3.0 Premium</div>
                         <i class="material-icons chev">chevron_right</i>
                     </div>
                 </div>
 
-                <div style="padding:8px 16px 12px;">
+                <div style="padding:8px 16px 30px;">
                     <button class="btn-primary btn-danger" onclick="logoutUser()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">logout</i> Log Out</button>
                 </div>
-                <div class="build-stamp" id="buildStamp"></div>
             </div>
         </div>
 
@@ -888,13 +863,6 @@
         </div>
         <div class="in-chat-search" id="inChatSearch" style="display:none;"><div class="search-wrap" style="padding:4px 10px;"><i class="material-icons" style="font-size:17px;">search</i><input type="text" class="search-input" id="inChatSearchInput" placeholder="Search in chat..." oninput="searchInChat()" style="padding:7px 12px 7px 38px; font-size:13px;"></div></div>
         <div class="chat-messages" id="chatMessagesBox"></div>
-        <div id="replyBar" class="reply-bar">
-            <div class="rb-body">
-                <div class="rb-name" id="replyBarName"></div>
-                <div class="rb-text" id="replyBarText"></div>
-            </div>
-            <i class="material-icons" onclick="cancelReply()">close</i>
-        </div>
         <div id="selectedFileBar">
             <i class="material-icons file-ic">insert_drive_file</i>
             <span id="selectedFileNameDisplay">File selected</span>
@@ -904,7 +872,7 @@
             <div class="attach-btn" onclick="document.getElementById('fileAttachment').click()"><i class="material-icons">add</i></div>
             <input type="file" id="fileAttachment" style="display:none;" accept="image/*,video/mp4,application/pdf" onchange="handleFileSelect(event)">
             <div class="chat-input-wrap">
-                <input type="text" id="chatInputMsg" placeholder="Message..." onkeydown="handleChatKeydown(event)" oninput="onChatInputTyping()">
+                <input type="text" id="chatInputMsg" placeholder="Message..." onkeydown="handleChatKeydown(event)">
                 <div class="emoji-btn" onclick="toggleEmojiPanel()"><i class="material-icons">mood</i></div>
             </div>
             <button class="btn-send" onclick="sendChatMessage()"><i class="material-icons">send</i></button>
@@ -1010,13 +978,11 @@
         <div class="modal-content" style="text-align:center;">
             <div class="modal-header" style="justify-content:center;"><h3>Message Options</h3><button class="close-btn" style="position:absolute; top:18px; right:18px;" onclick="closeModal('msgOptionsModal')"><i class="material-icons">close</i></button></div>
             <div class="modal-btn-stack">
-                <button class="btn-primary" onclick="startReply()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">reply</i> REPLY</button>
                 <button class="btn-primary" onclick="copyMessage(activeActionMsg)"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">content_copy</i> COPY</button>
                 <button class="btn-primary" onclick="forwardMessage(activeActionMsg)"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">forward</i> FORWARD</button>
                 <button class="btn-primary" onclick="starMessage(activeActionMsg)"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">star</i> STAR</button>
                 <button class="btn-primary" onclick="shareSelectedMsg()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">share</i> SHARE</button>
-                <button class="btn-primary btn-danger" onclick="deleteSelectedMsg()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">delete</i> DELETE FOR EVERYONE</button>
-                <button class="btn-primary" onclick="deleteForMe()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">delete_sweep</i> DELETE FOR ME</button>
+                <button class="btn-primary btn-danger" onclick="deleteSelectedMsg()"><i class="material-icons" style="vertical-align:middle; margin-right:6px;">delete</i> DELETE FOR ALL</button>
                 <button class="btn-primary btn-ghost" onclick="closeModal('msgOptionsModal')">CANCEL</button>
             </div>
         </div>
@@ -1031,7 +997,6 @@
     </div>
 
     <!-- ============ TOAST CONTAINER ============ -->
-    <div class="conn-banner" id="connBanner">You are offline — messages will sync when the connection returns</div>
     <div class="toast-container" id="toastContainer"></div>
 
     <!-- ============ LOADING OVERLAY ============ -->
@@ -1118,11 +1083,10 @@
     const ISB_CLIENT_ID = "1091629496669-5881hgv7d4t01eepcq60u8mmdkguc1cn.apps.googleusercontent.com";
     const firebaseConfig = { apiKey: "AIzaSyA-d_mtHg1Age9ZggTWF3ABhUd_xn2PDKM", authDomain: "isb-messenger-75093.firebaseapp.com", databaseURL: "https://isb-messenger-75093-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "isb-messenger-75093", storageBucket: "isb-messenger-75093.firebasestorage.app", messagingSenderId: "970755431087", appId: "1:970755431087:web:09171e2ebca48e1b91125a" };
     firebase.initializeApp(firebaseConfig); const database = firebase.database();
-    const auth = (firebase.auth ? firebase.auth() : null);
 
     const themes = [ { id: "default", color: "#3F51B5" }, { id: "dark", color: "#121212" }, { id: "telegram", color: "#2AABEE" }, { id: "sunset", color: "#FF5722" }, { id: "forest", color: "#2E7D32" }, { id: "ruby", color: "#E91E63" }, { id: "cyberpunk", color: "#00E5FF" }, { id: "coffee", color: "#795548" }, { id: "mint", color: "#00BFA5" }, { id: "gold", color: "#FFB300" }, { id: "orchid", color: "#9C27B0" }, { id: "amoled", color: "#000000" } ];
 
-    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈","☀️","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
+    const EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😭","😡","👍","👎","❤️","🔥","✨","🎉","💯","🙏","👋","🤝","💪","😴","🤯","🥳","😱","🌹","⭐","🌟","💫","⚡","🌈"," sunshine","☕","🍕","🍔","🎶","🎵","📷","🎮","⚽","🏀","🎁","💎","🚀","✅","❌","💭","💬","📝","📌"];
 
     let currentUserEmail = null, currentUsername = null, currentAvatar = null;
     let currentChatContact = null, isGroupChat = false;
@@ -1133,377 +1097,6 @@
     window.statusPlaylist = [];
     let waActiveUser = null, waUserStatusGroup = [], waActiveIndex = 0, waTimer = null, waIsChatMedia = false;
     let activeActionMsg = null;
-
-    // ============ v4.0 BUILD INFO ============
-    const APP_BUILD = '4.1.0';
-    const APP_BUILD_TIME = '2027-01-01';
-    let AUTH_VERIFIED = false;
-    let sessionStarted = false;
-    let replyTarget = null;
-    let chatReceiptTs = 0;
-    let chatPresenceRef = null, chatTypingRef = null, chatReceiptRef = null;
-    let chatPeerOnline = null;
-    let myTypingTimer = null;
-
-    // ============ SMALL HELPERS (v4) ============
-    function esc(str){ return String(str == null ? '' : str).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
-    function escAttr(str){ return esc(str).replace(/\n/g, ' '); }
-    function msgTs(m){ if(typeof m.ts === 'number') return m.ts; const t = Date.parse(m.time); return isNaN(t) ? 0 : t; }
-    function findGroup(gid){ return APP_STATE.groups.find(function(g){ return g.id === gid; }); }
-    function getHiddenMsgIds(){ try { return JSON.parse(localStorage.getItem('isb_hidden_msgs') || '[]'); } catch(e){ return []; } }
-    function getClearedAt(cid){ try { const o = JSON.parse(localStorage.getItem('isb_cleared') || '{}'); return o[cid] || 0; } catch(e){ return 0; } }
-    function shortPreview(t){
-        t = String(t || '');
-        if(t.indexOf('ISB_FILE|||') === 0) return '📎 ' + (t.split('|||')[1] || 'File');
-        return t.length > 90 ? t.slice(0, 90) + '…' : t;
-    }
-    function previewText(m){
-        let t = m.decryptedFullText || '';
-        if(!t) return '🔒 Encrypted message';
-        return shortPreview(t);
-    }
-    function formatMsgTime(m){
-        const ts = msgTs(m);
-        if(ts) return new Date(ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-        return (m.time || '').split(',')[1] || m.time || '';
-    }
-    function formatShortTime(ts){
-        const d = new Date(ts), now = new Date();
-        if(d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-        if(now - d < 6 * 86400000) return d.toLocaleDateString([], {weekday:'short'});
-        return d.toLocaleDateString([], {day:'2-digit', month:'short'});
-    }
-    function formatDayLabel(d){
-        const now = new Date();
-        const yest = new Date(now.getTime() - 86400000);
-        if(d.toDateString() === now.toDateString()) return 'Today';
-        if(d.toDateString() === yest.toDateString()) return 'Yesterday';
-        return d.toLocaleDateString([], {day:'2-digit', month:'short', year:'numeric'});
-    }
-    function formatLastSeen(ts){
-        const d = new Date(ts), now = new Date();
-        const t = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-        if(d.toDateString() === now.toDateString()) return 'today at ' + t;
-        return d.toLocaleDateString([], {day:'2-digit', month:'short'}) + ' at ' + t;
-    }
-    function chatIdFor(email, isGroup){
-        if(isGroup) return 'g_' + email;
-        return 'p_' + [e2eEmailKey(currentUserEmail), e2eEmailKey(email)].sort().join('__');
-    }
-
-    // ============ E2E v2 : ECDH P-256 + HKDF + AES-256-GCM ============
-    // हर यूज़र की ECDH keypair ब्राउज़र में बनती है, private key सिर्फ़ इस डिवाइस में
-    // (localStorage) रहती है और public key ही Firebase में publish होती है।
-    // दोनों तरफ़ की शेयर्ड key ECDH से निकलती है, इसलिए Firebase (server) भी
-    // मैसेज नहीं पढ़ सकता। पुराने v1 (ISB) मैसेज पढ़ने के लिए legacy path बना हुआ है।
-    const E2E = { ready:false, privKey:null, pubJwk:null, pairKeys:new Map(), pubCache:new Map() };
-    function e2eEmailKey(email){ return String(email || '').toLowerCase().replace(/[^a-z0-9]/g, '_'); }
-
-    async function initE2E(){
-        if(E2E.ready) return true;
-        if(!window.crypto || !crypto.subtle){ console.warn('WebCrypto not available'); return false; }
-        try {
-            const ek = e2eEmailKey(currentUserEmail);
-            let privJwk = null;
-            try { const saved = localStorage.getItem('isb_e2e_priv_' + ek); if(saved) privJwk = JSON.parse(saved); } catch(e){ privJwk = null; }
-            if(privJwk && privJwk.x && privJwk.y){
-                E2E.privKey = await crypto.subtle.importKey('jwk', privJwk, {name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']);
-            } else {
-                const kp = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']);
-                privJwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
-                localStorage.setItem('isb_e2e_priv_' + ek, JSON.stringify(privJwk));
-                E2E.privKey = kp.privateKey;
-            }
-            E2E.pubJwk = { kty:'EC', crv:'P-256', x: privJwk.x, y: privJwk.y, ext:true };
-            E2E.ready = true;
-            E2E.pubCache.set(ek, E2E.pubJwk);
-            try {
-                await database.ref('keys/' + ek).update({ pub: E2E.pubJwk, email: currentUserEmail, updatedAt: Date.now() });
-            } catch(e){ console.warn('public key publish failed', e); }
-            return true;
-        } catch(e){ console.warn('E2E init failed', e); E2E.ready = false; return false; }
-    }
-
-    async function e2eGetPeerPub(email){
-        const k = e2eEmailKey(email);
-        if(E2E.pubCache.has(k)) return E2E.pubCache.get(k);
-        try {
-            const snap = await database.ref('keys/' + k + '/pub').once('value');
-            const jwk = snap.val();
-            if(jwk && jwk.x && jwk.y){ E2E.pubCache.set(k, jwk); return jwk; }
-        } catch(e){ console.warn('pubkey fetch failed', e); }
-        return null;
-    }
-
-    async function e2ePairKey(email){
-        const k = e2eEmailKey(email);
-        if(E2E.pairKeys.has(k)) return E2E.pairKeys.get(k);
-        if(!E2E.ready) await initE2E();
-        if(!E2E.ready) return null;
-        const jwk = await e2eGetPeerPub(email);
-        if(!jwk) return null;
-        try {
-            const peerPub = await crypto.subtle.importKey('jwk', jwk, {name:'ECDH', namedCurve:'P-256'}, false, []);
-            const bits = await crypto.subtle.deriveBits({name:'ECDH', public: peerPub}, E2E.privKey, 256);
-            const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
-            const salt = new TextEncoder().encode('ISB-E2E-v2|' + [e2eEmailKey(currentUserEmail), k].sort().join('|'));
-            const aes = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:salt, info:new TextEncoder().encode('isb-chat-v2')}, hk, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
-            E2E.pairKeys.set(k, aes);
-            return aes;
-        } catch(e){ console.warn('pair key failed', e); return null; }
-    }
-
-    async function e2eEncrypt(text, peerEmail){
-        const key = await e2ePairKey(peerEmail);
-        if(!key) return null;
-        try {
-            const iv = crypto.getRandomValues(new Uint8Array(12));
-            const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, key, new TextEncoder().encode(text));
-            const out = new Uint8Array(12 + ct.byteLength);
-            out.set(iv, 0); out.set(new Uint8Array(ct), 12);
-            return 'ISB2:' + uint8ToBase64(out);
-        } catch(e){ console.warn('e2e encrypt failed', e); return null; }
-    }
-
-    async function e2eDecryptWith(peerEmail, payload){
-        const key = await e2ePairKey(peerEmail);
-        if(!key) throw new Error('key unavailable');
-        const raw = base64ToUint8(payload.slice(5));
-        if(raw.length < 28) throw new Error('bad payload');
-        const iv = raw.slice(0, 12), ct = raw.slice(12);
-        const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:iv}, key, ct);
-        return new TextDecoder().decode(pt);
-    }
-
-    // Envelope: random AES-256 key से मैसेज एन्क्रिप्ट, फिर वही key हर रेसिपिएंट के
-    // pairwise ECDH key से wrap. (ग्रुप और स्टेटस के लिए)
-    async function e2eEncryptEnvelope(text, recipients){
-        try {
-            const rawKey = crypto.getRandomValues(new Uint8Array(32));
-            const key = await crypto.subtle.importKey('raw', rawKey, {name:'AES-GCM'}, false, ['encrypt']);
-            const iv = crypto.getRandomValues(new Uint8Array(12));
-            const ctBuf = await crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, key, new TextEncoder().encode(text));
-            const out = new Uint8Array(12 + ctBuf.byteLength);
-            out.set(iv, 0); out.set(new Uint8Array(ctBuf), 12);
-            const keys = {};
-            for(const email of recipients){
-                const pair = await e2ePairKey(email);
-                if(!pair) return null;
-                const kiv = crypto.getRandomValues(new Uint8Array(12));
-                const w = await crypto.subtle.encrypt({name:'AES-GCM', iv:kiv}, pair, rawKey);
-                const b = new Uint8Array(12 + w.byteLength);
-                b.set(kiv, 0); b.set(new Uint8Array(w), 12);
-                keys[e2eEmailKey(email)] = uint8ToBase64(b);
-            }
-            return { ct: 'ISB2E:' + uint8ToBase64(out), keys: keys };
-        } catch(e){ console.warn('envelope encrypt failed', e); return null; }
-    }
-
-    async function e2eDecryptEnvelope(m){
-        const myK = e2eEmailKey(currentUserEmail);
-        const wrapped = m.keys && m.keys[myK];
-        if(!wrapped) throw new Error('no key for this device');
-        const pair = await e2ePairKey(m.from);
-        if(!pair) throw new Error('sender key unavailable');
-        const raw = base64ToUint8(wrapped);
-        const iv = raw.slice(0, 12), ct = raw.slice(12);
-        const rawKey = await crypto.subtle.decrypt({name:'AES-GCM', iv:iv}, pair, ct);
-        const key = await crypto.subtle.importKey('raw', rawKey, {name:'AES-GCM'}, false, ['decrypt']);
-        const data = base64ToUint8(m.payload.slice(6));
-        const dIv = data.slice(0, 12), dCt = data.slice(12);
-        const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:dIv}, key, dCt);
-        return new TextDecoder().decode(pt);
-    }
-
-    // एक ही entry point: v2 (ISB2/ISB2E) या पुराना v1 (ISB cipher)
-    async function isbDecryptMessage(m){
-        const p = m.payload || '';
-        if(p.indexOf('ISB2E:') === 0) return await e2eDecryptEnvelope(m);
-        if(p.indexOf('ISB2:') === 0){
-            const peer = (m.from === currentUserEmail) ? m.to : m.from;
-            return await e2eDecryptWith(peer, p);
-        }
-        const pwd = m.isGroup ? m.to : m.from;
-        return await runISBText(p, pwd, false);
-    }
-
-    async function isbDecryptStatus(st){
-        const p = st.payload || '';
-        if(p.indexOf('ISB2E:') === 0) return await e2eDecryptEnvelope(st);
-        if(p.indexOf('ISB2:') === 0) return await e2eDecryptWith(st.from, p);
-        return await runISBText(p, st.from, false);
-    }
-
-    async function isbEncryptMessage(text){
-        if(isGroupChat){
-            const g = findGroup(currentChatContact);
-            const members = g && g.members ? g.members : [];
-            const recipients = Array.from(new Set([].concat(members, [currentUserEmail])));
-            const env = await e2eEncryptEnvelope(text, recipients);
-            if(env) return { payload: env.ct, keys: env.keys, v: 2 };
-            return { payload: await runISBText(text, currentChatContact, true), v: 1 };
-        }
-        const enc = await e2eEncrypt(text, currentChatContact);
-        if(enc) return { payload: enc, v: 2 };
-        return { payload: await runISBText(text, currentUserEmail, true), v: 1 };
-    }
-
-    // ============ PRESENCE (online / last seen) ============
-    function setupPresence(){
-        try {
-            const ref = database.ref('presence/' + e2eEmailKey(currentUserEmail));
-            const goOnline = function(){
-                try {
-                    ref.onDisconnect().update({ online:false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-                    ref.update({ online:true, lastSeen: firebase.database.ServerValue.TIMESTAMP, email: currentUserEmail })
-                       .catch(function(err){ console.warn('presence write failed', err); });
-                } catch(e){ console.warn('presence write error', e); }
-            };
-            database.ref('.info/connected').on('value', function(snap){
-                if(snap.val() === false) return;
-                goOnline();
-            });
-            goOnline();
-            document.addEventListener('visibilitychange', function(){ if(!document.hidden) goOnline(); });
-        } catch(e){ console.warn('presence error', e); }
-    }
-
-    function refreshPresenceHeader(){
-        if(!currentChatContact || isGroupChat) return;
-        const el = document.getElementById('chatHeaderStatus');
-        if(!el) return;
-        const p = chatPeerOnline;
-        if(p && p.online) el.innerHTML = '<span class="online-dot"></span> online';
-        else if(p && p.lastSeen) el.innerHTML = 'last seen ' + esc(formatLastSeen(p.lastSeen));
-        else el.innerHTML = 'offline';
-    }
-
-    function setChatHeaderTyping(){
-        const el = document.getElementById('chatHeaderStatus');
-        if(!el) return;
-        el.innerHTML = '<span class="typing-line"><span class="typing-dots"><span></span><span></span><span></span></span> typing…</span>';
-    }
-
-    // ============ TYPING ============
-    function onChatInputTyping(){
-        if(!currentChatContact) return;
-        const cid = chatIdFor(currentChatContact, isGroupChat);
-        try { database.ref('typing/' + cid + '/' + e2eEmailKey(currentUserEmail)).set(Date.now()); } catch(e){}
-        clearTimeout(myTypingTimer);
-        myTypingTimer = setTimeout(function(){
-            try { database.ref('typing/' + cid + '/' + e2eEmailKey(currentUserEmail)).remove(); } catch(e){}
-        }, 4000);
-    }
-
-    // ============ READ RECEIPTS ============
-    function tickHtmlFor(m){
-        if(m.from !== currentUserEmail) return '';
-        const read = chatReceiptTs > 0 && chatReceiptTs >= msgTs(m);
-        return '<span class="tick ' + (read ? 'tick-read' : 'tick-sent') + '" data-tick="' + escAttr(m.id) + '"><i class="material-icons" style="font-size:14px;">' + (read ? 'done_all' : 'done') + '</i></span>';
-    }
-
-    function refreshAllTicks(){
-        document.querySelectorAll('.tick[data-tick]').forEach(function(el){
-            const id = el.dataset.tick;
-            const m = APP_STATE.msgs.find(function(x){ return String(x.id) === id; });
-            if(!m) return;
-            const read = chatReceiptTs > 0 && chatReceiptTs >= msgTs(m);
-            el.className = 'tick ' + (read ? 'tick-read' : 'tick-sent');
-            el.innerHTML = '<i class="material-icons" style="font-size:14px;">' + (read ? 'done_all' : 'done') + '</i>';
-        });
-    }
-
-    function updateBubbleTicks(){ refreshAllTicks(); }
-
-    function markChatRead(){
-        if(!currentChatContact) return;
-        const cid = chatIdFor(currentChatContact, isGroupChat);
-        try { database.ref('receipts/' + cid + '/' + e2eEmailKey(currentUserEmail)).set(Date.now()); } catch(e){}
-        try {
-            const lr = JSON.parse(localStorage.getItem('isb_lastread') || '{}');
-            lr[cid] = Date.now();
-            localStorage.setItem('isb_lastread', JSON.stringify(lr));
-        } catch(e){}
-        loadChatsList();
-    }
-
-    // ============ PER-CHAT LIVE LISTENERS ============
-    function attachChatLiveListeners(){
-        detachChatLiveListeners();
-        if(!currentChatContact) return;
-        const cid = chatIdFor(currentChatContact, isGroupChat);
-        const myKey = e2eEmailKey(currentUserEmail);
-
-        try {
-            chatTypingRef = database.ref('typing/' + cid);
-            chatTypingRef.on('value', function(snap){
-                const v = snap.val() || {};
-                const now = Date.now();
-                let someone = false;
-                Object.keys(v).forEach(function(k){ if(k !== myKey && (now - (v[k] || 0)) < 5000) someone = true; });
-                if(isGroupChat) return;
-                if(someone) setChatHeaderTyping(); else refreshPresenceHeader();
-            });
-        } catch(e){ console.warn('typing listener failed', e); }
-
-        try {
-            chatReceiptRef = database.ref('receipts/' + cid);
-            chatReceiptRef.on('value', function(snap){
-                const v = snap.val() || {};
-                let maxTs = 0;
-                Object.keys(v).forEach(function(k){ if(k !== myKey && (v[k] || 0) > maxTs) maxTs = v[k]; });
-                chatReceiptTs = maxTs;
-                refreshAllTicks();
-            });
-        } catch(e){ console.warn('receipt listener failed', e); }
-
-        if(!isGroupChat){
-            try {
-                chatPresenceRef = database.ref('presence/' + e2eEmailKey(currentChatContact));
-                chatPresenceRef.on('value', function(snap){ chatPeerOnline = snap.val(); refreshPresenceHeader(); });
-            } catch(e){ console.warn('presence listener failed', e); }
-        }
-    }
-
-    function detachChatLiveListeners(){
-        if(chatTypingRef){ try { chatTypingRef.off(); } catch(e){} chatTypingRef = null; }
-        if(chatReceiptRef){ try { chatReceiptRef.off(); } catch(e){} chatReceiptRef = null; }
-        if(chatPresenceRef){ try { chatPresenceRef.off(); } catch(e){} chatPresenceRef = null; }
-        chatPeerOnline = null; chatReceiptTs = 0;
-    }
-
-    // ============ REPLY ============
-    function startReply(){
-        closeModal('msgOptionsModal');
-        if(!activeActionMsg) return;
-        replyTarget = activeActionMsg;
-        const name = (replyTarget.from === currentUserEmail) ? 'You' : getUserInfoByEmail(replyTarget.from).username;
-        document.getElementById('replyBarName').innerText = name;
-        document.getElementById('replyBarText').innerText = shortPreview(replyTarget.decryptedFullText || '🔒 Encrypted message');
-        document.getElementById('replyBar').classList.add('active');
-        document.getElementById('chatInputMsg').focus();
-    }
-    function cancelReply(){
-        replyTarget = null;
-        const bar = document.getElementById('replyBar');
-        if(bar) bar.classList.remove('active');
-    }
-
-    // ============ NOTIFICATIONS ============
-    function requestNotifPermission(){
-        try {
-            if(!('Notification' in window)) return;
-            if(Notification.permission === 'default') Notification.requestPermission();
-        } catch(e){}
-    }
-    function notifyIncomingMessage(m){
-        try {
-            if(document.visibilityState === 'visible') return;
-            if(!('Notification' in window) || Notification.permission !== 'granted') return;
-            const name = getUserInfoByEmail(m.from).username;
-            new Notification(name, { body: previewText(m), tag: 'isb_' + (m.isGroup ? m.to : m.from) });
-        } catch(e){}
-    }
 
     // ============ TOAST SYSTEM ============
     let activeToastTimers = [];
@@ -1516,8 +1109,7 @@
         let t = document.createElement('div');
         t.className = 'toast ' + type;
         let icon = type==='success'?'check_circle':type==='error'?'error':'info';
-        t.innerHTML = `<i class="material-icons">${icon}</i> <span></span>`;
-        t.querySelector('span').textContent = msg;
+        t.innerHTML = `<i class="material-icons">${icon}</i> ${msg}`;
         c.appendChild(t);
         let timer1 = setTimeout(()=>{ t.style.animation='toastOut .3s forwards'; let timer2 = setTimeout(()=>t.remove(),300); activeToastTimers.push(timer2); }, duration);
         activeToastTimers.push(timer1);
@@ -1538,55 +1130,14 @@
         let savedFont = localStorage.getItem('isb_fontsize');
         if(savedFont){ document.body.style.fontSize = savedFont; let lbl = document.getElementById('fontSizeLabel'); if(lbl){ let m = {'14px':'Small','15px':'Medium','17px':'Large'}; lbl.innerText = m[savedFont] || 'Medium'; } }
         initEmojiGrid();
-        renderBuildStamp();
-
-        // Offline / online banner
-        try {
-            database.ref('.info/connected').on('value', function(snap){
-                const on = snap.val() === true;
-                const b = document.getElementById('connBanner');
-                if(b) b.classList.toggle('show', !on);
-            });
-        } catch(e){}
-
         currentUserEmail = localStorage.getItem("isb_email");
-
-        if(auth){
-            auth.onAuthStateChanged(function(user){
-                if(user && user.email){
-                    AUTH_VERIFIED = true;
-                    if(!sessionStarted){ currentUserEmail = user.email; localStorage.setItem("isb_email", user.email); startSession(); }
-                } else if(!sessionStarted && currentUserEmail){
-                    // पुराना localStorage सेशन — ऐप चलेगा, पर सर्वर-साइड auth verify नहीं हुआ
-                    AUTH_VERIFIED = false;
-                    startSession();
-                } else if(!sessionStarted){
-                    renderGoogleButton();
-                }
-            });
+        if(currentUserEmail) initAppFlow();
+        else {
+            if(typeof google !== 'undefined') {
+                try { google.accounts.id.initialize({ client_id: ISB_CLIENT_ID, callback: handleCredentialResponse }); google.accounts.id.renderButton(document.getElementById("googleButtonContainer"), { theme: "filled_blue", size: "large", text: "continue_with", shape:"pill" }); } catch(e) {}
+            }
         }
-        if(currentUserEmail) startSession(); else renderGoogleButton();
     };
-
-    function renderGoogleButton(){
-        if(typeof google !== 'undefined') {
-            try {
-                google.accounts.id.initialize({ client_id: ISB_CLIENT_ID, callback: handleCredentialResponse });
-                google.accounts.id.renderButton(document.getElementById("googleButtonContainer"), { theme: "filled_blue", size: "large", text: "continue_with", shape:"pill" });
-            } catch(e) {}
-        }
-    }
-
-    function startSession(){
-        if(sessionStarted) return;
-        sessionStarted = true;
-        initAppFlow();
-    }
-
-    function renderBuildStamp(){
-        const el = document.getElementById('buildStamp');
-        if(el) el.innerText = 'ISB Premium v' + APP_BUILD + ' · build ' + APP_BUILD_TIME;
-    }
 
     function applyTheme(themeId) {
         document.body.setAttribute('data-theme', themeId);
@@ -1619,45 +1170,19 @@
         showToast('Font: ' + next.label, 'success', 1200);
     }
 
-    function decodeJwtPayload(token){
-        let part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        while(part.length % 4) part += '=';
-        let bin = atob(part);
-        let bytes = new Uint8Array(bin.length);
-        for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return JSON.parse(new TextDecoder().decode(bytes));
-    }
-
-    async function handleCredentialResponse(response) {
+    function handleCredentialResponse(response) {
         try {
-            let payload = decodeJwtPayload(response.credential);
-            currentUserEmail = payload.email;
-            localStorage.setItem("isb_email", currentUserEmail);
-
-            // Server-side verification: Google ID token को Firebase Authentication से verify करते हैं
-            AUTH_VERIFIED = false;
-            if(auth){
-                try {
-                    const cred = firebase.auth.GoogleAuthProvider.credential(response.credential);
-                    const res = await auth.signInWithCredential(cred);
-                    if(res && res.user && res.user.email){ currentUserEmail = res.user.email; localStorage.setItem("isb_email", currentUserEmail); }
-                    AUTH_VERIFIED = true;
-                } catch(authErr) {
-                    console.warn('Firebase Auth sign-in failed:', authErr && authErr.code, authErr && authErr.message);
-                    showToast('Server auth failed (' + ((authErr && authErr.code) || 'error') + '). Enable Google sign-in in Firebase Console.', 'error', 6000);
-                }
-            }
-            startSession();
+            let base64 = response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            let jsonPayload = decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+            currentUserEmail = JSON.parse(jsonPayload).email; localStorage.setItem("isb_email", currentUserEmail); initAppFlow();
             showToast('Welcome to ISB Premium!', 'success');
         } catch(e) { showToast("Login Failed", 'error'); }
     }
 
     function logoutUser() {
         if(!confirm("Are you sure you want to log out?")) return;
-        try { if(auth) auth.signOut(); } catch(e){}
         localStorage.removeItem("isb_email");
-        sessionStarted = false;
-        setTimeout(function(){ location.reload(); }, 250);
+        location.reload();
     }
 
     function initAppFlow() {
@@ -1682,8 +1207,6 @@
                 document.getElementById('mainApp').style.display = 'flex';
                 document.getElementById('setupProfileModal').classList.remove('active');
                 startFirebaseSync();
-                initE2E().then(function(){ setupPresence(); }).catch(function(err){ console.warn('E2E init error', err); });
-                requestNotifPermission();
 
                 loadChatsList(); loadStatusList(); updateBlockedCount();
             } else {
@@ -1844,15 +1367,12 @@
                 let isPersonalMsg = !m.isGroup && (m.from === currentUserEmail || m.to === currentUserEmail);
                 if (isMyGroupMsg || isPersonalMsg) {
                     APP_STATE.msgs.push(m); loadChatsList();
-                    let chatOpenForThis = currentChatContact && ((!m.isGroup && ((m.from===currentUserEmail && m.to===currentChatContact) || (m.from===currentChatContact && m.to===currentUserEmail))) || (m.isGroup && m.to===currentChatContact));
-                    if(chatOpenForThis) {
+                    if(currentChatContact && ((!m.isGroup && ((m.from===currentUserEmail && m.to===currentChatContact) || (m.from===currentChatContact && m.to===currentUserEmail))) || (m.isGroup && m.to===currentChatContact))) {
                         appendSingleMessage(m);
-                        if(m.from !== currentUserEmail) markChatRead();
                     } else if(m.to === currentUserEmail || (m.isGroup && APP_STATE.groups.some(g=>g.id===m.to && g.members.includes(currentUserEmail)))) {
                         // Show ONE toast per sender, replace previous
                         let senderName = getUserInfoByEmail(m.from).username;
                         showToast(senderName + ' sent a message', 'info', 3500);
-                        notifyIncomingMessage(m);
                     }
                 }
             }
@@ -1863,27 +1383,13 @@
             let el = document.getElementById(`msg_${removedMsg.id}`); if(el) el.remove(); loadChatsList();
         });
 
-        // Live updates (read receipts etc.)
-        database.ref('messages').on('child_changed', function(snapshot) {
-            let m = snapshot.val(); if(!m) return; m.fbKey = snapshot.key;
-            let idx = APP_STATE.msgs.findIndex(function(x){ return x.id === m.id; });
-            if(idx >= 0){
-                let old = APP_STATE.msgs[idx];
-                m.decryptedFullText = old.decryptedFullText; m.decryptedData = old.decryptedData; m.decryptedName = old.decryptedName;
-                APP_STATE.msgs[idx] = m;
-                refreshAllTicks(); loadChatsList();
-            }
-        });
-
         database.ref('groups').on('child_added', function(snapshot) {
-            let g = snapshot.val(); if(!g) return;
-            g.fbKey = snapshot.key;
-            if(g.members && g.members.includes(currentUserEmail)) { if(!APP_STATE.groups.some(grp => grp.id === g.id)) { APP_STATE.groups.push(g); loadChatsList(); } }
+            let g = snapshot.val(); if(g && g.members.includes(currentUserEmail)) { if(!APP_STATE.groups.some(grp => grp.id === g.id)) { APP_STATE.groups.push(g); loadChatsList(); } }
         });
 
         database.ref('statuses').on('child_added', function(snapshot) {
-            let s = snapshot.val(); if(!s) return; s.fbKey = snapshot.key;
-            if(!APP_STATE.statuses.some(st => st.id === s.id)) { APP_STATE.statuses.push(s); loadStatusList(); }
+            let s = snapshot.val(); s.fbKey = snapshot.key;
+            if(s) { if(!APP_STATE.statuses.some(st => st.id === s.id)) { APP_STATE.statuses.push(s); loadStatusList(); } }
         });
 
         database.ref('statuses').on('child_removed', function(snapshot) {
@@ -2005,40 +1511,21 @@
         });
     }
 
-    function openChatFromList(el){
-        openChat(el.dataset.chat, el.dataset.group === '1', el.dataset.name);
-    }
-
     function loadChatsList() {
         let blocked = JSON.parse(localStorage.getItem('isb_blocked') || '[]');
-        let hidden = getHiddenMsgIds();
-        let lastRead = {};
-        try { lastRead = JSON.parse(localStorage.getItem('isb_lastread') || '{}'); } catch(e){ lastRead = {}; }
         let contacts = {};
-
-        APP_STATE.msgs.forEach(function(m){
-            if(hidden.includes(m.id)) return;
-            let cid, key, c;
-            if(m.isGroup){
-                let g = findGroup(m.to); if(!g) return;
-                key = m.to;
-                if(!contacts[key]) contacts[key] = { id: key, isGroup: true, name: g.name, lastTs: 0, unread: 0, lastMsg: '' };
-                cid = chatIdFor(key, true);
-            } else {
-                if(m.from !== currentUserEmail && m.to !== currentUserEmail) return;
+        APP_STATE.msgs.forEach(m => {
+            if(!m.isGroup && (m.from === currentUserEmail || m.to === currentUserEmail)) {
                 let other = (m.from === currentUserEmail) ? m.to : m.from;
+                // Don't show blocked users in chat list
                 if(blocked.includes(other)) return;
-                key = other;
-                if(!contacts[key]) contacts[key] = { id: key, isGroup: false, name: null, lastTs: 0, unread: 0, lastMsg: '' };
-                cid = chatIdFor(key, false);
+                if(!contacts[other]) contacts[other] = { email: other, lastMsg: m.payload.length > 500 ? "Media / File" : "Encrypted Message", time: m.time, isGroup: false, unread: 0 };
+                else { contacts[other].time = m.time; contacts[other].lastMsg = m.payload.length > 500 ? "Media / File" : "Encrypted Message"; }
             }
-            c = contacts[key];
-            let ts = msgTs(m);
-            if(ts >= c.lastTs){ c.lastTs = ts; c.lastMsg = previewText(m); }
-            if(m.from !== currentUserEmail && ts > (lastRead[cid] || 0)) c.unread++;
         });
+        APP_STATE.groups.forEach(g => { contacts[g.id] = { email: g.id, name: g.name, lastMsg: "Tap to view group", time: "Active", isGroup: true }; });
 
-        let entries = Object.values(contacts).sort(function(a,b){ return b.lastTs - a.lastTs; });
+        let entries = Object.values(contacts).sort((a,b)=>0); // keep insertion order
         if(entries.length === 0){
             document.getElementById("chatsList").innerHTML = `<div class="empty-state"><i class="material-icons">forum</i><h3>No Messages Yet</h3><p>Tap the + button below to start a new encrypted conversation.</p></div>`;
             return;
@@ -2046,15 +1533,14 @@
 
         let html = "";
         for(let c of entries) {
-            let dName = c.name, dAv = null;
-            if(!c.isGroup) { let uInfo = getUserInfoByEmail(c.id); dName = uInfo.username; dAv = uInfo.avatar; }
-            let avatarHtml = dAv ? `<img src="${escAttr(dAv)}">` : (c.isGroup ? `<i class="material-icons" style="font-size:24px;">group</i>` : esc((dName || 'U').charAt(0).toUpperCase()));
-            let timeShort = c.lastTs ? formatShortTime(c.lastTs) : '';
-            html += `<div class="list-item" data-chat="${escAttr(c.id)}" data-group="${c.isGroup ? '1' : '0'}" data-name="${escAttr(dName || '')}" onclick="openChatFromList(this)">`
-                + `<div class="avatar">${avatarHtml}</div>`
-                + `<div class="list-info"><div class="list-title">${esc(dName)}</div><div class="list-subtitle">${esc(c.lastMsg)}</div></div>`
-                + `<div class="list-meta"><div class="list-time">${esc(timeShort)}</div>`
-                + `<div class="unread-badge${c.unread ? '' : ' zero'}">${c.unread || ''}</div></div></div>`;
+            let info = c;
+            let dName = info.name; let dAv = null;
+            if(!info.isGroup) { let uInfo = getUserInfoByEmail(info.email); dName = uInfo.username; dAv = uInfo.avatar; }
+
+            let avatarHtml = dAv ? `<img src="${dAv}">` : (info.isGroup ? `<i class="material-icons" style="font-size:24px;">group</i>` : dName.charAt(0).toUpperCase());
+            let timeShort = info.time.split(',')[1] || info.time;
+            let lastMsgIcon = info.lastMsg === "Media / File" ? "insert_drive_file" : "lock";
+            html += `<div class="list-item" onclick="openChat('${info.email}', ${info.isGroup}, '${dName.replace(/'/g,"\\'")}')"><div class="avatar">${avatarHtml}</div><div class="list-info"><div class="list-title">${dName}</div><div class="list-subtitle"><i class="material-icons">${lastMsgIcon}</i> ${info.lastMsg}</div></div><div class="list-meta"><div class="list-time">${timeShort}</div></div></div>`;
         }
         document.getElementById("chatsList").innerHTML = html;
     }
@@ -2065,90 +1551,48 @@
 
         let statusEl = document.getElementById('chatHeaderStatus');
         if(isGroup) statusEl.innerHTML = `<i class="material-icons" style="font-size:14px;">group</i> Group Chat`;
-        else statusEl.innerHTML = `<span class="online-dot"></span> connecting…`;
+        else statusEl.innerHTML = `<span class="online-dot"></span> online`;
 
         let dAv = null;
         if(!isGroup) { let uInfo = getUserInfoByEmail(id); dAv = uInfo.avatar; }
 
-        document.getElementById('chatAvatar').innerHTML = dAv ? `<img src="${escAttr(dAv)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : (isGroup ? `<i class="material-icons" style="font-size:20px;">group</i>` : (chatName?esc(chatName.charAt(0).toUpperCase()):'U'));
+        document.getElementById('chatAvatar').innerHTML = dAv ? `<img src="${dAv}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : (isGroup ? `<i class="material-icons" style="font-size:20px;">group</i>` : (chatName?chatName.charAt(0).toUpperCase():'U'));
 
         document.getElementById('chatWindow').style.display = 'flex';
-        cancelSelectedFile(); cancelReply();
-        document.getElementById('chatInputMsg').value = ""; document.getElementById('chatInputMsg').disabled = false;
-        renderChatMessages();
-        attachChatLiveListeners();
-        markChatRead();
-        setTimeout(function(){ const b = document.getElementById('chatMessagesBox'); if(b) b.scrollTop = b.scrollHeight; }, 120);
+        cancelSelectedFile(); document.getElementById('chatInputMsg').value = ""; document.getElementById('chatInputMsg').disabled = false; renderChatMessages();
     }
-    function closeChat() {
-        document.getElementById('chatWindow').style.display = 'none';
-        detachChatLiveListeners();
-        currentChatContact = null; isGroupChat = false; cancelSelectedFile(); cancelReply(); closeEmojiPanel(); loadChatsList();
-    }
+    function closeChat() { document.getElementById('chatWindow').style.display = 'none'; currentChatContact = null; isGroupChat = false; cancelSelectedFile(); closeEmojiPanel(); loadChatsList(); }
 
     function handleChatKeydown(e){ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendChatMessage(); } }
 
     function renderChatMessages() {
         let box = document.getElementById('chatMessagesBox'); box.innerHTML = "";
-        let cleared = getClearedAt(chatIdFor(currentChatContact, isGroupChat));
-        let hidden = getHiddenMsgIds();
-
-        let chatHistory = APP_STATE.msgs.filter(function(m){
-            if(m.isGroup !== isGroupChat) return false;
-            if(isGroupChat){ if(m.to !== currentChatContact) return false; }
-            else if(!((m.from === currentUserEmail && m.to === currentChatContact) || (m.from === currentChatContact && m.to === currentUserEmail))) return false;
-            if(hidden.includes(m.id)) return false;
-            if(cleared && msgTs(m) <= cleared) return false;
-            return true;
-        }).sort(function(a,b){ return msgTs(a) - msgTs(b); });
+        let chatHistory = APP_STATE.msgs.filter(m => { return isGroupChat ? m.isGroup && m.to === currentChatContact : !m.isGroup && ((m.from === currentUserEmail && m.to === currentChatContact) || (m.from === currentChatContact && m.to === currentUserEmail)); });
 
         if(chatHistory.length === 0){
-            box.innerHTML = `<div class="empty-state"><i class="material-icons">lock</i><h3>End-to-End Encrypted</h3><p>Messages are encrypted on your device. Say hello to start the conversation.</p></div>`;
+            box.innerHTML = `<div class="empty-state"><i class="material-icons">lock</i><h3>Encrypted Chat</h3><p>Messages are end-to-end encrypted. Say hello to start the conversation!</p></div>`;
             return;
         }
 
-        let lastDay = '';
-        chatHistory.forEach(function(m){
-            const d = new Date(msgTs(m) || Date.now());
-            const dayKey = d.toDateString();
-            if(dayKey !== lastDay){
-                lastDay = dayKey;
-                const sep = document.createElement('div');
-                sep.className = 'date-sep';
-                sep.textContent = formatDayLabel(d);
-                box.appendChild(sep);
-            }
-            appendSingleMessage(m);
-        });
-        setTimeout(function(){ box.scrollTop = box.scrollHeight; }, 100);
+        chatHistory.forEach(m => { appendSingleMessage(m); });
+        setTimeout(() => box.scrollTop = box.scrollHeight, 100);
     }
 
     async function appendSingleMessage(m) {
         let box = document.getElementById('chatMessagesBox'); if(document.getElementById(`msg_${m.id}`)) return;
-        let isSentByMe = (m.from === currentUserEmail), cls = isSentByMe ? "sent" : "received", timeStr = formatMsgTime(m);
+        let isSentByMe = (m.from === currentUserEmail), cls = isSentByMe ? "sent" : "received", timeStr = m.time.split(',')[1] || m.time;
         let bubble = document.createElement('div'); bubble.className = `bubble ${cls}`; bubble.id = `msg_${m.id}`;
 
         let uInfo = getUserInfoByEmail(m.from);
-        let senderHtml = (!isSentByMe && m.isGroup) ? `<span class="sender-name">${esc(uInfo.username)}</span>` : "";
+        let senderHtml = (!isSentByMe && m.isGroup) ? `<span class="sender-name">${uInfo.username}</span>` : "";
 
-        let tickHtml = isSentByMe ? tickHtmlFor(m) : '';
-        bubble.innerHTML = `${senderHtml}<span class="bubble-decrypting"><i class="material-icons animate-spin">sync</i> Decrypting...</span> <span class="bubble-time">${esc(timeStr)} ${tickHtml}</span>`;
+        let tickHtml = isSentByMe ? `<span class="tick tick-sent"><i class="material-icons" style="font-size:14px;">done</i></span>` : '';
+        bubble.innerHTML = `${senderHtml}<span class="bubble-decrypting"><i class="material-icons animate-spin">sync</i> Decrypting...</span> <span class="bubble-time">${timeStr} ${tickHtml}</span>`;
         box.appendChild(bubble); box.scrollTop = box.scrollHeight;
 
-        // Reply quote
-        let replyHtml = '';
-        if(m.replyTo && m.replyTo.id){
-            const orig = APP_STATE.msgs.find(function(x){ return String(x.id) === String(m.replyTo.id); });
-            let qName = 'Message', qText = 'Not available';
-            if(orig){
-                qName = (orig.from === currentUserEmail) ? 'You' : getUserInfoByEmail(orig.from).username;
-                qText = shortPreview(orig.decryptedFullText || '🔒 Encrypted message');
-            }
-            replyHtml = `<div class="bubble-reply"><span class="br-name">${esc(qName)}</span><span class="br-text">${esc(qText)}</span></div>`;
-        }
-
+        let pwd = isGroupChat ? m.to : m.from;
         try {
-            let decrypted = m.decryptedFullText || await isbDecryptMessage(m);
+            let decrypted = m.decryptedFullText || await runISBText(m.payload, pwd, false);
             m.decryptedFullText = decrypted;
             if(decrypted.startsWith("ISB_FILE|||")) {
                 let parts = decrypted.split("|||"); m.decryptedName = parts[1]; m.decryptedData = parts[2];
@@ -2160,19 +1604,15 @@
                     if(isImg) {
                         content = `<img src="${m.decryptedData}" style="max-width:100%; max-height:250px; border-radius:8px; display:block; object-fit:contain;">`;
                     } else {
-                        content = `<div style="position:relative;"><div style="width:200px; height:150px; background:#000; border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="material-icons" style="font-size:50px; color:white;">play_circle_outline</i></div><div style="font-size:11px; margin-top:5px; color:gray;">${esc(m.decryptedName)}</div></div>`;
+                        content = `<div style="position:relative;"><div style="width:200px; height:150px; background:#000; border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="material-icons" style="font-size:50px; color:white;">play_circle_outline</i></div><div style="font-size:11px; margin-top:5px; color:gray;">${m.decryptedName}</div></div>`;
                     }
                 } else {
                     let iconType = m.decryptedData.startsWith("data:application/pdf") ? "picture_as_pdf" : "insert_drive_file";
-                    content = `<div style="display:flex; gap:10px; align-items:center; background:rgba(0,0,0,.03); padding:10px; border-radius:8px;"><i class="material-icons" style="font-size:30px; color:var(--primary);">${iconType}</i><div><div style="font-weight:bold; font-size:14px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(m.decryptedName)}</div></div></div>`;
+                    content = `<div style="display:flex; gap:10px; align-items:center; background:rgba(0,0,0,.03); padding:10px; border-radius:8px;"><i class="material-icons" style="font-size:30px; color:var(--primary);">${iconType}</i><div><div style="font-weight:bold; font-size:14px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.decryptedName}</div></div></div>`;
                 }
-                document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}${replyHtml}${content}<span class="bubble-time">${esc(timeStr)} ${tickHtml}</span>`;
-            } else {
-                document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}${replyHtml}${escapeHtml(decrypted)} <span class="bubble-time">${esc(timeStr)} ${tickHtml}</span>`;
-            }
-        } catch(e) {
-            document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}${replyHtml}<span class="bubble-corrupted">🔒 This message was encrypted for another device or is corrupted</span> <span class="bubble-time">${esc(timeStr)}</span>`;
-        }
+                document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}${content}<span class="bubble-time">${timeStr} ${tickHtml}</span>`;
+            } else { document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}${escapeHtml(decrypted)} <span class="bubble-time">${timeStr} ${tickHtml}</span>`; }
+        } catch(e) { document.getElementById(`msg_${m.id}`).innerHTML = `${senderHtml}<span class="bubble-corrupted">Message corrupted</span> <span class="bubble-time">${timeStr}</span>`; }
 
         bubble.onclick = () => { if(m.decryptedData) openMediaViewer(m.id, 'msg'); };
 
@@ -2189,29 +1629,15 @@
 
     async function sendChatMessage() {
         let input = document.getElementById('chatInputMsg'), msg = input.value.trim(), payloadToEncrypt = "";
-        if(selectedFileData) { payloadToEncrypt = `ISB_FILE|||${selectedFileName}|||${selectedFileData}`; }
-        else { if(!msg) return; payloadToEncrypt = msg; }
-        if(payloadToEncrypt.length > 7000000){ showToast('Message is too large', 'error'); return; }
-        if(!currentChatContact) return;
+        if(selectedFileData) { payloadToEncrypt = `ISB_FILE|||${selectedFileName}|||${selectedFileData}`; } else { if(!msg) return; payloadToEncrypt = msg; }
         let sendBtn = document.querySelector('.btn-send'); sendBtn.disabled = true; input.disabled = true;
         try {
-            let enc = await isbEncryptMessage(payloadToEncrypt);
-            let record = {
-                id: Date.now() + Math.random().toString().substring(2,8),
-                from: currentUserEmail, to: currentChatContact,
-                payload: enc.payload,
-                time: new Date().toLocaleString(),
-                ts: Date.now(),
-                isGroup: isGroupChat,
-                v: enc.v
-            };
-            if(enc.keys) record.keys = enc.keys;
-            if(replyTarget && replyTarget.id) record.replyTo = { id: replyTarget.id };
-            await database.ref('messages').push(record);
-            input.value = ""; cancelSelectedFile(); cancelReply(); sendBtn.disabled = false; input.disabled = false; input.focus();
-            try { database.ref('typing/' + chatIdFor(currentChatContact, isGroupChat) + '/' + e2eEmailKey(currentUserEmail)).remove(); } catch(e){}
+            let encryptionPwd = isGroupChat ? currentChatContact : currentUserEmail;
+            let encryptedPayload = await runISBText(payloadToEncrypt, encryptionPwd, true);
+            await database.ref('messages').push({ id: Date.now() + Math.random().toString().substring(2,8), from: currentUserEmail, to: currentChatContact, payload: encryptedPayload, time: new Date().toLocaleString(), isGroup: isGroupChat });
+            input.value = ""; cancelSelectedFile(); sendBtn.disabled = false; input.disabled = false; input.focus();
             setTimeout(() => { document.getElementById('chatMessagesBox').scrollTop = document.getElementById('chatMessagesBox').scrollHeight; }, 100);
-        } catch(e) { console.error(e); showToast("Encryption Error" + (e && e.message ? ': ' + e.message : ''), 'error'); sendBtn.disabled = false; input.disabled = false; }
+        } catch(e) { showToast("Encryption Error", 'error'); sendBtn.disabled = false; input.disabled = false; }
     }
 
     async function shareSelectedMsg() {
@@ -2230,21 +1656,10 @@
     function deleteSelectedMsg() {
         closeModal('msgOptionsModal');
         if(!activeActionMsg) return;
-        if(activeActionMsg.from !== currentUserEmail){ showToast('You can delete only your own message for everyone', 'error'); return; }
-        if(!confirm("Delete this message for everyone?")) return;
-        let id = activeActionMsg.id;
-        database.ref('messages').orderByChild('id').equalTo(id).once('value', snapshot => { snapshot.forEach(child => child.ref.remove()); });
-        showToast('Message deleted for everyone', 'success');
-        activeActionMsg = null;
-    }
-
-    function deleteForMe() {
-        closeModal('msgOptionsModal');
-        if(!activeActionMsg) return;
-        let hidden = getHiddenMsgIds();
-        if(!hidden.includes(activeActionMsg.id)){ hidden.push(activeActionMsg.id); localStorage.setItem('isb_hidden_msgs', JSON.stringify(hidden)); }
-        let el = document.getElementById('msg_' + activeActionMsg.id); if(el) el.remove();
-        showToast('Message deleted for you', 'success');
+        let confirmText = (activeActionMsg.from === currentUserEmail) ? "Delete your message for everyone?" : "Delete this message?";
+        if(!confirm(confirmText)) return;
+        database.ref('messages').orderByChild('id').equalTo(activeActionMsg.id).once('value', snapshot => { snapshot.forEach(child => child.ref.remove()); });
+        showToast('Message deleted', 'success');
         activeActionMsg = null;
     }
 
@@ -2295,26 +1710,8 @@
         }
         closeStatusModal();
         showLoading('Posting status...');
-        try {
-            // Random AES-256 key से status encrypt, फिर वही key हर कॉन्टैक्ट के
-            // pairwise ECDH key से wrap (सिर्फ़ आपके कॉन्टैक्ट ही पढ़ सकते हैं)
-            const recipients = new Set([currentUserEmail]);
-            APP_STATE.msgs.forEach(function(m){
-                if(m.isGroup) return;
-                recipients.add(m.from === currentUserEmail ? m.to : m.from);
-            });
-            const env = await e2eEncryptEnvelope(payloadToEncrypt, Array.from(recipients));
-            if(env){
-                await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: env.ct, keys: env.keys, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString(), v: 2 });
-            } else {
-                let encrypted = await runISBText(payloadToEncrypt, currentUserEmail, true);
-                await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: encrypted, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString(), v: 1 });
-            }
-        } catch(e) {
-            console.warn('status encrypt failed', e);
-            let encrypted = await runISBText(payloadToEncrypt, currentUserEmail, true);
-            await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: encrypted, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString(), v: 1 });
-        }
+        let encrypted = await runISBText(payloadToEncrypt, currentUserEmail, true);
+        await database.ref('statuses').push({ id: 'sts_' + Date.now(), from: currentUserEmail, payload: encrypted, timestamp: Date.now(), timeStr: new Date().toLocaleTimeString() });
         hideLoading();
         showToast('Status posted!', 'success');
     }
@@ -2328,7 +1725,7 @@
 
         window.statusPlaylist = [];
         for(let s of validStatuses) {
-            if(!s.decryptedFullText) { try { s.decryptedFullText = await isbDecryptStatus(s); } catch(e){ console.warn('status decrypt failed', e); } }
+            if(!s.decryptedFullText) { try { s.decryptedFullText = await runISBText(s.payload, s.from, false); } catch(e){} }
             if(s.decryptedFullText) {
                 if(s.decryptedFullText.startsWith("ISB_IMG_STATUS|||")) {
                     let parts = s.decryptedFullText.split("|||"); s.decryptedData = parts[1]; s.decryptedName = parts[2];
@@ -2359,9 +1756,9 @@
             else if (lastSt.decryptedData.startsWith("data:video/")) { bgStyle = `background-color: #000;`; }
 
             let dName = (user === currentUserEmail) ? "My Status" : uInfo.username;
-            let avatarHtml = uInfo.avatar ? `<img src="${escAttr(uInfo.avatar)}">` : esc(user.charAt(0).toUpperCase());
+            let avatarHtml = uInfo.avatar ? `<img src="${uInfo.avatar}">` : user.charAt(0).toUpperCase();
 
-            trayHtml += `<div class="status-card" style="${bgStyle}" data-user="${escAttr(user)}" onclick="viewUserStatus(this.dataset.user)"><div class="status-card-overlay"></div><div class="status-card-avatar">${avatarHtml}</div><div class="status-card-name">${esc(dName)}</div></div>`;
+            trayHtml += `<div class="status-card" style="${bgStyle}" onclick="viewUserStatus('${user}')"><div class="status-card-overlay"></div><div class="status-card-avatar">${avatarHtml}</div><div class="status-card-name">${dName}</div></div>`;
         }
         document.getElementById('statusTray').innerHTML = trayHtml;
 
@@ -2370,8 +1767,8 @@
             if(user === currentUserEmail) continue;
             let st = userGroups[user][userGroups[user].length - 1];
             let uInfo = getUserInfoByEmail(user);
-            let avatarHtml = uInfo.avatar ? `<img src="${escAttr(uInfo.avatar)}">` : esc(user.charAt(0).toUpperCase());
-            listHtml += `<div class="list-item" data-user="${escAttr(user)}" onclick="viewUserStatus(this.dataset.user)"><div class="avatar status-ring">${avatarHtml}</div><div class="list-info"><div class="list-title">${esc(uInfo.username)}</div><div class="list-subtitle"><i class="material-icons" style="font-size:14px;">schedule</i> ${esc(st.timeStr)}</div></div></div>`;
+            let avatarHtml = uInfo.avatar ? `<img src="${uInfo.avatar}">` : user.charAt(0).toUpperCase();
+            listHtml += `<div class="list-item" onclick="viewUserStatus('${user}')"><div class="avatar status-ring">${avatarHtml}</div><div class="list-info"><div class="list-title">${uInfo.username}</div><div class="list-subtitle"><i class="material-icons" style="font-size:14px;">schedule</i> ${st.timeStr}</div></div></div>`;
         }
         document.getElementById('statusList').innerHTML = listHtml || `<div class="empty-state"><i class="material-icons">donut_large</i><h3>No Updates Yet</h3><p>Statuses from your contacts will appear here.</p></div>`;
     }
@@ -2403,7 +1800,7 @@
         let uInfo = getUserInfoByEmail(m.from);
         document.getElementById('waStatusName').innerText = waIsChatMedia ? "Media" : uInfo.username;
         document.getElementById('waStatusTime').innerText = waIsChatMedia ? m.time : m.timeStr;
-        document.getElementById('waStatusAvatar').innerHTML = uInfo.avatar ? `<img src="${escAttr(uInfo.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : esc(uInfo.username.charAt(0).toUpperCase());
+        document.getElementById('waStatusAvatar').innerHTML = uInfo.avatar ? `<img src="${uInfo.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : uInfo.username.charAt(0).toUpperCase();
 
         let dBtn = document.getElementById('waStatusDownloadBtn');
         let tapLeft = document.getElementById('waTapLeft');
@@ -2461,7 +1858,7 @@
             let controlsAttr = waIsChatMedia ? "controls" : "";
 
             let vidHtml = `<video id="activeVideoPlayer" src="${bUrl}" ${controlsAttr} playsinline style="width:100%; height:100%; object-fit:contain; background:#000; outline:none;"></video>`;
-            if(fName && !waIsChatMedia) { vidHtml += `<div class="wa-status-caption">${esc(fName)}</div>`; }
+            if(fName && !waIsChatMedia) { vidHtml += `<div class="wa-status-caption">${fName}</div>`; }
 
             contentBox.innerHTML = vidHtml;
             let video = document.getElementById('activeVideoPlayer');
@@ -2488,10 +1885,10 @@
         }
         else if (fData.startsWith("data:image/")) {
             contentBox.innerHTML = `<img src="${bUrl}" style="width:100%; height:100%; object-fit:contain;">`;
-            if(fName && !waIsChatMedia) contentBox.innerHTML += `<div class="wa-status-caption">${esc(fName)}</div>`;
+            if(fName && !waIsChatMedia) contentBox.innerHTML += `<div class="wa-status-caption">${fName}</div>`;
         }
         else {
-            if(fData === "txt") { contentBox.innerHTML = `<div style="width:100%; height:100%; display:flex; justify-content:center; align-items:center; background:var(--primary); padding:30px; font-size:28px; text-align:center; word-wrap:break-word;">${esc(fName)}</div>`; }
+            if(fData === "txt") { contentBox.innerHTML = `<div style="width:100%; height:100%; display:flex; justify-content:center; align-items:center; background:var(--primary); padding:30px; font-size:28px; text-align:center; word-wrap:break-word;">${fName}</div>`; }
             else { contentBox.innerHTML = `<div style="text-align:center;"><h2>File</h2><p>${fName}</p></div>`; }
         }
     }
@@ -2603,14 +2000,13 @@
     }
     function clearChat(){
         if(!currentChatContact) return;
-        if(!confirm('Clear this chat on this device? Messages will stay on the other side.')) return;
-        let cid = chatIdFor(currentChatContact, isGroupChat);
-        let cleared = {};
-        try { cleared = JSON.parse(localStorage.getItem('isb_cleared') || '{}'); } catch(e){ cleared = {}; }
-        cleared[cid] = Date.now();
-        localStorage.setItem('isb_cleared', JSON.stringify(cleared));
+        if(!confirm('Clear all messages in this chat? This cannot be undone.')) return;
+        let toDelete = APP_STATE.msgs.filter(m => !m.isGroup && ((m.from===currentUserEmail&&m.to===currentChatContact)||(m.from===currentChatContact&&m.to===currentUserEmail)));
+        toDelete.forEach(m => {
+            database.ref('messages').orderByChild('id').equalTo(m.id).once('value', snap => { snap.forEach(child => child.ref.remove()); });
+        });
+        showToast('Chat cleared', 'success');
         renderChatMessages();
-        showToast('Chat cleared on this device', 'success');
     }
     function exportChat(){
         if(!currentChatContact) return;
@@ -2658,8 +2054,8 @@
             let html = '';
             blocked.forEach(email => {
                 let uInfo = getUserInfoByEmail(email);
-                let avatarHtml = uInfo.avatar ? '<img src="' + escAttr(uInfo.avatar) + '">' : esc(uInfo.username.charAt(0).toUpperCase());
-                html += '<div class="list-item" style="margin:2px 0;"><div class="avatar">' + avatarHtml + '</div><div class="list-info"><div class="list-title">' + esc(uInfo.username) + '</div><div class="list-subtitle">' + esc(email) + '</div></div><button class="btn-primary" style="width:auto; padding:8px 16px; font-size:13px;" data-email="' + escAttr(email) + '" onclick="unblockUser(this.dataset.email)">UNBLOCK</button></div>';
+                let avatarHtml = uInfo.avatar ? '<img src="' + uInfo.avatar + '">' : uInfo.username.charAt(0).toUpperCase();
+                html += '<div class="list-item" style="margin:2px 0;"><div class="avatar">' + avatarHtml + '</div><div class="list-info"><div class="list-title">' + uInfo.username + '</div><div class="list-subtitle">' + email + '</div></div><button class="btn-primary" style="width:auto; padding:8px 16px; font-size:13px;" onclick="unblockUser(\'' + email + '\')">UNBLOCK</button></div>';
             });
             container.innerHTML = html;
         }
@@ -2672,24 +2068,21 @@
             navigator.clipboard.writeText(msg.decryptedFullText).then(() => showToast('Message copied', 'success', 1500));
         }
     }
-    async function forwardMessage(msg){
+    function forwardMessage(msg){
         closeModal('msgOptionsModal');
-        if(!msg) return;
-        let text = msg.decryptedFullText;
-        if(!text){ showToast('Open the message once, then forward it', 'error'); return; }
+        if(!msg.decryptedFullText) return;
         let target = prompt('Enter Gmail or @username to forward to:');
         if(!target) return;
         target = target.trim().toLowerCase();
         let targetEmail = '';
         if(target.includes('@')) targetEmail = target;
         else { if(target.startsWith('@')) target = target.substring(1); if(APP_STATE.users[target]) targetEmail = APP_STATE.users[target].email; else { showToast('User not found', 'error'); return; } }
-        try {
-            let enc = await e2eEncrypt(text, targetEmail);
-            let record = { id: Date.now() + Math.random().toString().substring(2,8), from: currentUserEmail, to: targetEmail, time: new Date().toLocaleString(), ts: Date.now(), isGroup: false, v: 2 };
-            if(enc){ record.payload = enc; } else { record.payload = await runISBText(text, currentUserEmail, true); record.v = 1; }
-            await database.ref('messages').push(record);
-            showToast('Message forwarded', 'success');
-        } catch(e) { showToast('Forward failed', 'error'); }
+        database.ref('messages').push({
+            id: Date.now() + Math.random().toString().substring(2,8),
+            from: currentUserEmail, to: targetEmail,
+            payload: msg.payload, time: new Date().toLocaleString(), isGroup: false
+        });
+        showToast('Message forwarded', 'success');
     }
     function starMessage(msg){
         let starred = JSON.parse(localStorage.getItem('isb_starred') || '[]');
@@ -2710,7 +2103,7 @@
 
     // ============ ABOUT ============
     function showAbout(){
-        showToast('ISB Premium v' + APP_BUILD + ' · build ' + APP_BUILD_TIME + ' — E2E encrypted (ECDH P-256 + AES-256-GCM) · Voice & Video Calls', 'info', 4000);
+        showToast('ISB Premium v3.0 — End-to-End Encrypted Messenger with Voice & Video Calls', 'info', 3000);
     }
     function syncDrive(){ let ic=document.getElementById('syncIcon'); ic.classList.add('animate-spin'); setTimeout(()=>{ ic.classList.remove('animate-spin'); showToast('Sync complete', 'success', 1500); }, 1200); }
 
@@ -2752,13 +2145,8 @@
             { urls: 'stun:stun2.l.google.com:19302' },
             { urls: 'stun:stun3.l.google.com:19302' },
             { urls: 'stun:stun4.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' },
-            // TURN relay — STUN-only calls fail behind mobile/CGNAT networks
-            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-            { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
-        ],
-        iceCandidatePoolSize: 4
+            { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
     };
 
     // Generate a UNIQUE call room id per session (timestamp + random)
@@ -2969,8 +2357,6 @@
                 setCallStatus('Reconnecting...');
             } else if(state === 'failed') {
                 updateCallQuality('poor');
-                showToast('Call connect nahi hua (network). Dobara try karein.', 'error', 3500);
-                endCall();
             } else if(state === 'closed') {
                 if(callState.peerConnection === pc) endCall();
             }
@@ -3434,7 +2820,7 @@
             let html = '';
             allCalls.forEach(c => {
                 let uInfo = getUserInfoByEmail(c.contact);
-                let avatarHtml = uInfo.avatar ? '<img src="' + escAttr(uInfo.avatar) + '">' : esc(uInfo.username.charAt(0).toUpperCase());
+                let avatarHtml = uInfo.avatar ? '<img src="' + uInfo.avatar + '">' : uInfo.username.charAt(0).toUpperCase();
                 let isIncoming = c.status === 'declined'; // simplified
                 let statusIcon = '', statusText = '', statusClass = '';
 
@@ -3460,16 +2846,16 @@
                 let typeIcon = c.type === 'video' ? 'videocam' : 'call';
                 let callBtnType = c.type === 'video' ? 'startVideoCallFromHistory' : 'startVoiceCallFromHistory';
 
-                html += '<div class="call-history-item" data-contact="' + escAttr(c.contact) + '" onclick="openChatFromHistory(this.dataset.contact)">';
+                html += '<div class="call-history-item" onclick="openChatFromHistory(\'' + c.contact + '\')">';
                 html += '<div class="call-history-avatar">' + avatarHtml;
                 html += '<div class="call-type-icon ' + statusClass + '"><i class="material-icons">' + statusIcon + '</i></div>';
                 html += '</div>';
                 html += '<div class="call-history-info">';
-                html += '<div class="call-history-name ' + (statusClass === 'missed' ? 'missed' : '') + '">' + esc(uInfo.username) + '</div>';
+                html += '<div class="call-history-name ' + (statusClass === 'missed' ? 'missed' : '') + '">' + uInfo.username + '</div>';
                 html += '<div class="call-history-detail"><i class="material-icons" style="font-size:13px;">' + typeIcon + '</i> ' + statusText + '</div>';
                 html += '</div>';
                 html += '<div class="call-history-time">' + formatCallTime(c.timestamp) + '</div>';
-                html += '<div class="call-history-call-btn" data-contact="' + escAttr(c.contact) + '" data-type="' + escAttr(c.type) + '" onclick="event.stopPropagation(); callFromHistory(this)"><i class="material-icons">' + typeIcon + '</i></div>';
+                html += '<div class="call-history-call-btn" onclick="event.stopPropagation(); ' + callBtnType + '(\'' + c.contact + '\')"><i class="material-icons">' + typeIcon + '</i></div>';
                 html += '</div>';
             });
             list.innerHTML = html;
@@ -3496,10 +2882,6 @@
         currentChatContact = email;
         isGroupChat = false;
         startVideoCall();
-    }
-    function callFromHistory(el) {
-        if(el.dataset.type === 'video') startVideoCallFromHistory(el.dataset.contact);
-        else startVoiceCallFromHistory(el.dataset.contact);
     }
     function openChatFromHistory(email) {
         let uInfo = getUserInfoByEmail(email);
