@@ -1008,7 +1008,7 @@
     </div>
 
     <!-- ============ CALL SCREEN ============ -->
-    <div id="callScreen" class="call-screen">
+    <div id="callScreen" class="call-screen" onclick="unlockCallAudio()">
         <!-- Remote video (full screen) -->
         <video id="remoteVideo" class="call-remote-video hidden" autoplay playsinline></video>
         <audio id="remoteAudio" autoplay playsinline style="display:none;"></audio>
@@ -2118,7 +2118,7 @@
     }
     function syncDrive(){ let ic=document.getElementById('syncIcon'); ic.classList.add('animate-spin'); setTimeout(()=>{ ic.classList.remove('animate-spin'); showToast('Sync complete', 'success', 1500); }, 1200); }
 
-    // ============ WEBRTC CALLING ENGINE (FIXED) ============
+    // ============ WEBRTC CALLING ENGINE (METERED GLOBAL TURN + AUTO-RELAY FALLBACK) ============
     let callState = {
         peerConnection: null,
         localStream: null,
@@ -2131,6 +2131,9 @@
         callStartTime: 0,
         callTimeout: null,
         incomingTimeout: null,
+        relayWatchdog: null,
+        relayFallbackTried: false,
+        usingRelayMode: false,
         isMuted: false,
         isCameraOff: false,
         isSpeakerOn: false,
@@ -2138,6 +2141,8 @@
         incomingCallData: null,
         offerProcessed: false,
         answerProcessed: false,
+        relayOfferProcessed: false,
+        relayAnswerProcessed: false,
         roomCreated: false,
         localIceQueue: [],
         pendingRemoteIce: [],
@@ -2145,34 +2150,46 @@
         offerListenerRef: null,
         answerListenerRef: null,
         iceListenerRef: null,
+        relayOfferListenerRef: null,
+        relayAnswerListenerRef: null,
+        relayIceListenerRef: null,
         endListenerRef: null,
         callConnected: false
     };
 
-    const CALL_RTC_CONFIG = {
-        iceCandidatePoolSize: 10,
-        iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-            { urls: 'stun:stun.relay.metered.ca:80' },
-            {
-                urls: 'turn:openrelay.metered.ca:80',
-                username: 'openrelayproject',
-                credential: 'openrelayproject'
-            },
-            {
-                urls: 'turn:openrelay.metered.ca:443',
-                username: 'openrelayproject',
-                credential: 'openrelayproject'
-            },
-            {
-                urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-                username: 'openrelayproject',
-                credential: 'openrelayproject'
-            }
-        ]
-    };
+    const DEFAULT_ICE_SERVERS = [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun.relay.metered.ca:80" },
+        {
+            urls: "turn:global.relay.metered.ca:80",
+            username: "a66e818796bb5cc2f0026d97",
+            credential: "thBRAJGnIs+jOTGW"
+        },
+        {
+            urls: "turn:global.relay.metered.ca:80?transport=tcp",
+            username: "a66e818796bb5cc2f0026d97",
+            credential: "thBRAJGnIs+jOTGW"
+        },
+        {
+            urls: "turn:global.relay.metered.ca:443",
+            username: "a66e818796bb5cc2f0026d97",
+            credential: "thBRAJGnIs+jOTGW"
+        },
+        {
+            urls: "turns:global.relay.metered.ca:443?transport=tcp",
+            username: "a66e818796bb5cc2f0026d97",
+            credential: "thBRAJGnIs+jOTGW"
+        }
+    ];
+
+    function getRtcConfig(forceRelay = false) {
+        return {
+            iceCandidatePoolSize: 10,
+            iceTransportPolicy: forceRelay ? 'relay' : 'all',
+            iceServers: DEFAULT_ICE_SERVERS
+        };
+    }
 
     function getCallRoomId() {
         return 'call_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
@@ -2198,6 +2215,15 @@
     async function startVideoCall() {
         if(isGroupChat) { showToast('Calls are for individual chats only', 'error'); return; }
         await initiateCall(true);
+    }
+
+    function unlockCallAudio() {
+        let el = callState.callType === 'video' ? document.getElementById('remoteVideo') : document.getElementById('remoteAudio');
+        if(el && el.srcObject && el.paused) {
+            el.muted = false;
+            el.volume = 1.0;
+            el.play().catch(()=>{});
+        }
     }
 
     async function handleRemoteIceCandidate(candidate) {
@@ -2239,6 +2265,10 @@
         callState.callRoomId = getCallRoomId();
         callState.callConnected = false;
         callState.roomCreated = false;
+        callState.relayFallbackTried = false;
+        callState.usingRelayMode = false;
+        callState.relayOfferProcessed = false;
+        callState.relayAnswerProcessed = false;
         callState.localIceQueue = [];
         callState.pendingRemoteIce = [];
 
@@ -2256,7 +2286,7 @@
             return;
         }
 
-        callState.peerConnection = createPeerConnection();
+        callState.peerConnection = createPeerConnection(false);
 
         try {
             let offer = await callState.peerConnection.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
@@ -2334,6 +2364,7 @@
             : text;
     }
     function setCallStatusConnected() {
+        if(callState.relayWatchdog) { clearTimeout(callState.relayWatchdog); callState.relayWatchdog = null; }
         if(callState.callConnected) return;
         callState.callConnected = true;
         document.getElementById('callStatusText').style.display = 'none';
@@ -2356,31 +2387,36 @@
         let remoteVideo = document.getElementById('remoteVideo');
         let remoteAudio = document.getElementById('remoteAudio');
         if(callState.callType === 'video') {
-            remoteVideo.srcObject = callState.remoteStream;
+            if(remoteVideo.srcObject !== callState.remoteStream) {
+                remoteVideo.srcObject = callState.remoteStream;
+            }
             remoteVideo.muted = false;
             remoteVideo.classList.remove('hidden');
             remoteAudio.srcObject = null;
             document.getElementById('callScreen').classList.add('video-active');
-            remoteVideo.play().catch(()=>{});
+            remoteVideo.play().catch(()=>{ showToast('Tap screen to enable audio', 'info', 2500); });
         } else {
-            remoteAudio.srcObject = callState.remoteStream;
+            if(remoteAudio.srcObject !== callState.remoteStream) {
+                remoteAudio.srcObject = callState.remoteStream;
+            }
             remoteAudio.muted = false;
             remoteAudio.volume = 1.0;
-            remoteAudio.play().catch(()=>{});
+            remoteAudio.play().catch(()=>{ showToast('Tap screen to enable audio', 'info', 2500); });
         }
     }
 
-    function createPeerConnection() {
-        let pc = new RTCPeerConnection(CALL_RTC_CONFIG);
+    function createPeerConnection(forceRelay = false) {
+        let pc = new RTCPeerConnection(getRtcConfig(forceRelay));
+        let iceBasePath = forceRelay ? '/relay/ice/' : '/ice/';
 
         pc.onicecandidate = (event) => {
             if(event.candidate && callState.callRoomId) {
                 let candObj = event.candidate.toJSON();
-                if(callState.isCaller && !callState.roomCreated) {
+                if(!forceRelay && callState.isCaller && !callState.roomCreated) {
                     callState.localIceQueue.push(candObj);
                 } else {
                     let myId = currentUserEmail.replace(/[^a-zA-Z0-9]/g, '');
-                    database.ref('calls/' + callState.callRoomId + '/ice/' + myId).push(candObj);
+                    database.ref('calls/' + callState.callRoomId + iceBasePath + myId).push(candObj);
                 }
             }
         };
@@ -2396,6 +2432,7 @@
         };
 
         pc.onconnectionstatechange = () => {
+            if(callState.peerConnection !== pc) return;
             let state = pc.connectionState;
             if(state === 'connected') {
                 setCallStatusConnected();
@@ -2405,13 +2442,18 @@
                 setCallStatus('Reconnecting...');
             } else if(state === 'failed') {
                 updateCallQuality('poor');
-                setCallStatus('Connection failed');
+                if(callState.isCaller && !callState.relayFallbackTried && !callState.callConnected) {
+                    triggerRelayFallback();
+                } else {
+                    setCallStatus('Connection failed');
+                }
             } else if(state === 'closed') {
                 if(callState.peerConnection === pc) endCall();
             }
         };
 
         pc.oniceconnectionstatechange = () => {
+            if(callState.peerConnection !== pc) return;
             let iceState = pc.iceConnectionState;
             if(iceState === 'connected' || iceState === 'completed') {
                 setCallStatusConnected();
@@ -2420,7 +2462,11 @@
                 updateCallQuality('medium');
             } else if(iceState === 'failed') {
                 updateCallQuality('poor');
-                if(pc.restartIce) { try { pc.restartIce(); } catch(e){} }
+                if(callState.isCaller && !callState.relayFallbackTried && !callState.callConnected) {
+                    triggerRelayFallback();
+                } else if(pc.restartIce) {
+                    try { pc.restartIce(); } catch(e){}
+                }
             }
         };
 
@@ -2431,6 +2477,103 @@
         }
 
         return pc;
+    }
+
+    // ============ SMART AUTO-RELAY FALLBACK (HOTSPOT / SAME WI-FI FIX) ============
+    async function triggerRelayFallback() {
+        if(!callState.isCaller || callState.relayFallbackTried || callState.callConnected || !callState.callRoomId) return;
+        callState.relayFallbackTried = true;
+        callState.usingRelayMode = true;
+        if(callState.relayWatchdog) { clearTimeout(callState.relayWatchdog); callState.relayWatchdog = null; }
+
+        setCallStatus('Switching to relay...');
+
+        if(callState.iceListenerRef) { callState.iceListenerRef.off(); callState.iceListenerRef = null; }
+        if(callState.peerConnection) {
+            let oldPc = callState.peerConnection;
+            callState.peerConnection = null;
+            oldPc.onconnectionstatechange = null;
+            oldPc.oniceconnectionstatechange = null;
+            oldPc.onicecandidate = null;
+            oldPc.ontrack = null;
+            try { oldPc.close(); } catch(e){}
+        }
+
+        callState.remoteStream = null;
+        callState.pendingRemoteIce = [];
+        callState.relayAnswerProcessed = false;
+
+        let roomId = callState.callRoomId;
+        let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
+
+        callState.peerConnection = createPeerConnection(true);
+
+        callState.relayAnswerListenerRef = database.ref('calls/' + roomId + '/relay/answer');
+        callState.relayAnswerListenerRef.on('value', async (snap) => {
+            let answer = snap.val();
+            if(answer && callState.peerConnection && !callState.relayAnswerProcessed) {
+                callState.relayAnswerProcessed = true;
+                try {
+                    await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+                    await flushPendingRemoteIce();
+                } catch(e) { console.error('Relay answer error:', e); }
+            }
+        });
+
+        callState.relayIceListenerRef = database.ref('calls/' + roomId + '/relay/ice/' + peerId);
+        callState.relayIceListenerRef.on('child_added', async (snap) => {
+            await handleRemoteIceCandidate(snap.val());
+        });
+
+        try {
+            let isVideo = callState.callType === 'video';
+            let offer = await callState.peerConnection.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo, iceRestart: true });
+            await callState.peerConnection.setLocalDescription(offer);
+            await database.ref('calls/' + roomId + '/relay/offer').set({ type: offer.type, sdp: offer.sdp });
+        } catch(e) {
+            console.error('Relay offer error:', e);
+        }
+    }
+
+    async function handleIncomingRelayOffer(relayOffer) {
+        if(!relayOffer || callState.isCaller || callState.relayOfferProcessed || !callState.callRoomId || !callState.localStream) return;
+        callState.relayOfferProcessed = true;
+        callState.usingRelayMode = true;
+        setCallStatus('Switching to relay...');
+
+        if(callState.iceListenerRef) { callState.iceListenerRef.off(); callState.iceListenerRef = null; }
+        if(callState.peerConnection) {
+            let oldPc = callState.peerConnection;
+            callState.peerConnection = null;
+            oldPc.onconnectionstatechange = null;
+            oldPc.oniceconnectionstatechange = null;
+            oldPc.onicecandidate = null;
+            oldPc.ontrack = null;
+            try { oldPc.close(); } catch(e){}
+        }
+
+        callState.remoteStream = null;
+        callState.pendingRemoteIce = [];
+
+        let roomId = callState.callRoomId;
+        let peerId = callState.targetEmail.replace(/[^a-zA-Z0-9]/g, '');
+
+        callState.peerConnection = createPeerConnection(true);
+
+        callState.relayIceListenerRef = database.ref('calls/' + roomId + '/relay/ice/' + peerId);
+        callState.relayIceListenerRef.on('child_added', async (snap) => {
+            await handleRemoteIceCandidate(snap.val());
+        });
+
+        try {
+            await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(relayOffer));
+            let answer = await callState.peerConnection.createAnswer();
+            await callState.peerConnection.setLocalDescription(answer);
+            await database.ref('calls/' + roomId + '/relay/answer').set({ type: answer.type, sdp: answer.sdp });
+            await flushPendingRemoteIce();
+        } catch(e) {
+            console.error('Relay callee error:', e);
+        }
     }
 
     function setupSignalingListeners() {
@@ -2445,13 +2588,20 @@
                 try {
                     await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
                     await flushPendingRemoteIce();
+                    setCallStatus('Connecting...');
+                    if(callState.relayWatchdog) clearTimeout(callState.relayWatchdog);
+                    callState.relayWatchdog = setTimeout(() => {
+                        if(!callState.callConnected && !callState.relayFallbackTried) {
+                            triggerRelayFallback();
+                        }
+                    }, 6000);
                 } catch(e) { console.error('Answer error:', e); }
             }
         });
 
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
-            await handleRemoteIceCandidate(snap.val());
+            if(!callState.usingRelayMode) await handleRemoteIceCandidate(snap.val());
         });
 
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
@@ -2534,6 +2684,10 @@
         callState.pendingRemoteIce = [];
         callState.localIceQueue = [];
         callState.roomCreated = true;
+        callState.relayFallbackTried = false;
+        callState.usingRelayMode = false;
+        callState.relayOfferProcessed = false;
+        callState.relayAnswerProcessed = false;
 
         setupCallScreenUI(uInfo, isVideo);
         setCallStatus('Connecting...');
@@ -2549,7 +2703,7 @@
             return;
         }
 
-        callState.peerConnection = createPeerConnection();
+        callState.peerConnection = createPeerConnection(false);
 
         let offer = callState.incomingCallData.offer;
         if(offer) {
@@ -2581,7 +2735,15 @@
 
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
-            await handleRemoteIceCandidate(snap.val());
+            if(!callState.usingRelayMode) await handleRemoteIceCandidate(snap.val());
+        });
+
+        callState.relayOfferListenerRef = database.ref('calls/' + roomId + '/relay/offer');
+        callState.relayOfferListenerRef.on('value', async (snap) => {
+            let relayOffer = snap.val();
+            if(relayOffer) {
+                await handleIncomingRelayOffer(relayOffer);
+            }
         });
 
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
@@ -2748,11 +2910,17 @@
         if(callState.callTimer) { clearInterval(callState.callTimer); callState.callTimer = null; }
         if(callState.callTimeout) { clearTimeout(callState.callTimeout); callState.callTimeout = null; }
         if(callState.incomingTimeout) { clearTimeout(callState.incomingTimeout); callState.incomingTimeout = null; }
+        if(callState.relayWatchdog) { clearTimeout(callState.relayWatchdog); callState.relayWatchdog = null; }
 
         stopRingtone();
         stopRingbackTone();
 
-        if(callState.peerConnection) { callState.peerConnection.close(); callState.peerConnection = null; }
+        if(callState.peerConnection) {
+            callState.peerConnection.onconnectionstatechange = null;
+            callState.peerConnection.oniceconnectionstatechange = null;
+            callState.peerConnection.close();
+            callState.peerConnection = null;
+        }
         if(callState.localStream) { callState.localStream.getTracks().forEach(t => t.stop()); callState.localStream = null; }
 
         callState.remoteStream = null;
@@ -2765,17 +2933,23 @@
         if(callState.answerListenerRef) { callState.answerListenerRef.off(); callState.answerListenerRef = null; }
         if(callState.offerListenerRef) { callState.offerListenerRef.off(); callState.offerListenerRef = null; }
         if(callState.iceListenerRef) { callState.iceListenerRef.off(); callState.iceListenerRef = null; }
+        if(callState.relayOfferListenerRef) { callState.relayOfferListenerRef.off(); callState.relayOfferListenerRef = null; }
+        if(callState.relayAnswerListenerRef) { callState.relayAnswerListenerRef.off(); callState.relayAnswerListenerRef = null; }
+        if(callState.relayIceListenerRef) { callState.relayIceListenerRef.off(); callState.relayIceListenerRef = null; }
         if(callState.endListenerRef) { callState.endListenerRef.off(); callState.endListenerRef = null; }
         if(callState.statusListenerRef) { callState.statusListenerRef.off(); callState.statusListenerRef = null; }
 
         if(notifyPeer && callState.callRoomId && !skipNotify) {
-            database.ref('calls/' + callState.callRoomId + '/ended').set(true);
-            database.ref('calls/' + callState.callRoomId + '/status').set('ended');
-            setTimeout(() => { database.ref('calls/' + callState.callRoomId).remove(); }, 3000);
+            let roomToClean = callState.callRoomId;
+            database.ref('calls/' + roomToClean + '/ended').set(true);
+            database.ref('calls/' + roomToClean + '/status').set('ended');
+            setTimeout(() => { database.ref('calls/' + roomToClean).remove(); }, 3000);
         }
 
         callState.isMuted = false; callState.isCameraOff = false; callState.isSpeakerOn = false;
         callState.offerProcessed = false; callState.answerProcessed = false;
+        callState.relayOfferProcessed = false; callState.relayAnswerProcessed = false;
+        callState.relayFallbackTried = false; callState.usingRelayMode = false;
         callState.roomCreated = false; callState.localIceQueue = []; callState.pendingRemoteIce = [];
         callState.targetEmail = null; callState.callRoomId = null;
         callState.incomingCallData = null; callState.callConnected = false;
