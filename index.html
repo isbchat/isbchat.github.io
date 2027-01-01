@@ -1011,7 +1011,7 @@
     <div id="callScreen" class="call-screen">
         <!-- Remote video (full screen) -->
         <video id="remoteVideo" class="call-remote-video hidden" autoplay playsinline></video>
-        <audio id="remoteAudio" autoplay style="display:none;"></audio>
+        <audio id="remoteAudio" autoplay playsinline style="display:none;"></audio>
 
         <!-- Local video (PIP) -->
         <div class="call-local-video-wrap" id="localVideoWrap">
@@ -2118,7 +2118,7 @@
     }
     function syncDrive(){ let ic=document.getElementById('syncIcon'); ic.classList.add('animate-spin'); setTimeout(()=>{ ic.classList.remove('animate-spin'); showToast('Sync complete', 'success', 1500); }, 1200); }
 
-    // ============ WEBRTC CALLING ENGINE ============
+    // ============ WEBRTC CALLING ENGINE (FIXED) ============
     let callState = {
         peerConnection: null,
         localStream: null,
@@ -2138,6 +2138,9 @@
         incomingCallData: null,
         offerProcessed: false,
         answerProcessed: false,
+        roomCreated: false,
+        localIceQueue: [],
+        pendingRemoteIce: [],
         statusListenerRef: null,
         offerListenerRef: null,
         answerListenerRef: null,
@@ -2147,13 +2150,27 @@
     };
 
     const CALL_RTC_CONFIG = {
+        iceCandidatePoolSize: 10,
         iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
             { urls: 'stun:stun2.l.google.com:19302' },
-            { urls: 'stun:stun3.l.google.com:19302' },
-            { urls: 'stun:stun4.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' }
+            { urls: 'stun:stun.relay.metered.ca:80' },
+            {
+                urls: 'turn:openrelay.metered.ca:80',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            },
+            {
+                urls: 'turn:openrelay.metered.ca:443',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            },
+            {
+                urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            }
         ]
     };
 
@@ -2183,6 +2200,28 @@
         await initiateCall(true);
     }
 
+    async function handleRemoteIceCandidate(candidate) {
+        if(!candidate || !callState.peerConnection) return;
+        if(callState.peerConnection.remoteDescription && callState.peerConnection.remoteDescription.type) {
+            try {
+                await callState.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+            } catch(e) { console.error('ICE add error:', e); }
+        } else {
+            callState.pendingRemoteIce.push(candidate);
+        }
+    }
+
+    async function flushPendingRemoteIce() {
+        if(!callState.peerConnection || !callState.pendingRemoteIce.length) return;
+        let queue = callState.pendingRemoteIce.slice();
+        callState.pendingRemoteIce = [];
+        for(let cand of queue) {
+            try {
+                await callState.peerConnection.addIceCandidate(new RTCIceCandidate(cand));
+            } catch(e) { console.error('Queued ICE add error:', e); }
+        }
+    }
+
     async function initiateCall(isVideo) {
         if(!currentChatContact) { showToast('Open a chat first', 'error'); return; }
         if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2199,6 +2238,9 @@
         callState.targetEmail = currentChatContact;
         callState.callRoomId = getCallRoomId();
         callState.callConnected = false;
+        callState.roomCreated = false;
+        callState.localIceQueue = [];
+        callState.pendingRemoteIce = [];
 
         let uInfo = getUserInfoByEmail(currentChatContact);
         setupCallScreenUI(uInfo, isVideo);
@@ -2228,6 +2270,14 @@
                 offer: { type: offer.type, sdp: offer.sdp },
                 timestamp: Date.now()
             });
+
+            // Flush caller ICE candidates gathered before .set() completed
+            callState.roomCreated = true;
+            let myId = currentUserEmail.replace(/[^a-zA-Z0-9]/g, '');
+            for(let cand of callState.localIceQueue) {
+                database.ref('calls/' + callState.callRoomId + '/ice/' + myId).push(cand);
+            }
+            callState.localIceQueue = [];
 
             // --- FCM Notification Trigger ---
             try {
@@ -2307,11 +2357,16 @@
         let remoteAudio = document.getElementById('remoteAudio');
         if(callState.callType === 'video') {
             remoteVideo.srcObject = callState.remoteStream;
+            remoteVideo.muted = false;
             remoteVideo.classList.remove('hidden');
-            remoteAudio.srcObject = callState.remoteStream;
+            remoteAudio.srcObject = null;
             document.getElementById('callScreen').classList.add('video-active');
+            remoteVideo.play().catch(()=>{});
         } else {
             remoteAudio.srcObject = callState.remoteStream;
+            remoteAudio.muted = false;
+            remoteAudio.volume = 1.0;
+            remoteAudio.play().catch(()=>{});
         }
     }
 
@@ -2320,21 +2375,24 @@
 
         pc.onicecandidate = (event) => {
             if(event.candidate && callState.callRoomId) {
-                let myId = currentUserEmail.replace(/[^a-zA-Z0-9]/g, '');
-                database.ref('calls/' + callState.callRoomId + '/ice/' + myId).push(event.candidate.toJSON());
+                let candObj = event.candidate.toJSON();
+                if(callState.isCaller && !callState.roomCreated) {
+                    callState.localIceQueue.push(candObj);
+                } else {
+                    let myId = currentUserEmail.replace(/[^a-zA-Z0-9]/g, '');
+                    database.ref('calls/' + callState.callRoomId + '/ice/' + myId).push(candObj);
+                }
             }
         };
 
         pc.ontrack = (event) => {
             if(!callState.remoteStream) {
                 callState.remoteStream = new MediaStream();
-                attachRemoteStream();
             }
-            callState.remoteStream.addTrack(event.track);
-            let ra = document.getElementById('remoteAudio');
-            if(ra && ra.play) { ra.play().catch(()=>{}); }
-            let rv = document.getElementById('remoteVideo');
-            if(rv && rv.play) { rv.play().catch(()=>{}); }
+            if(!callState.remoteStream.getTracks().some(t => t.id === event.track.id)) {
+                callState.remoteStream.addTrack(event.track);
+            }
+            attachRemoteStream();
         };
 
         pc.onconnectionstatechange = () => {
@@ -2347,17 +2405,22 @@
                 setCallStatus('Reconnecting...');
             } else if(state === 'failed') {
                 updateCallQuality('poor');
+                setCallStatus('Connection failed');
             } else if(state === 'closed') {
                 if(callState.peerConnection === pc) endCall();
             }
         };
 
         pc.oniceconnectionstatechange = () => {
-            if(pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            let iceState = pc.iceConnectionState;
+            if(iceState === 'connected' || iceState === 'completed') {
                 setCallStatusConnected();
                 updateCallQuality('good');
-            } else if(pc.iceConnectionState === 'disconnected') {
+            } else if(iceState === 'disconnected') {
                 updateCallQuality('medium');
+            } else if(iceState === 'failed') {
+                updateCallQuality('poor');
+                if(pc.restartIce) { try { pc.restartIce(); } catch(e){} }
             }
         };
 
@@ -2381,22 +2444,20 @@
                 callState.answerProcessed = true;
                 try {
                     await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+                    await flushPendingRemoteIce();
                 } catch(e) { console.error('Answer error:', e); }
             }
         });
 
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
-            let candidate = snap.val();
-            if(candidate && callState.peerConnection) {
-                try { await callState.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e) {}
-            }
+            await handleRemoteIceCandidate(snap.val());
         });
 
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
         callState.endListenerRef.on('value', (snap) => {
             if(snap.val() === true && callState.peerConnection) {
-                showToast(callState.isCaller ? 'Call declined' : 'Call ended', 'info');
+                showToast('Call ended', 'info');
                 cleanupCall(false, true);
             }
         });
@@ -2423,7 +2484,6 @@
             if(!callData || callData.status !== 'ringing') return;
             if(callData.callee !== currentUserEmail) return;
             if(callData.caller === currentUserEmail) return;
-            // Ignore stale calls older than 60 seconds
             if(callData.timestamp && (Date.now() - callData.timestamp > 60000)) return;
 
             if(callState.peerConnection || document.getElementById('incomingCallModal').classList.contains('active')) {
@@ -2471,6 +2531,10 @@
         let isVideo = callState.callType === 'video';
         let uInfo = getUserInfoByEmail(callState.targetEmail);
 
+        callState.pendingRemoteIce = [];
+        callState.localIceQueue = [];
+        callState.roomCreated = true;
+
         setupCallScreenUI(uInfo, isVideo);
         setCallStatus('Connecting...');
         showCallScreen();
@@ -2490,6 +2554,7 @@
         let offer = callState.incomingCallData.offer;
         if(offer) {
             try {
+                callState.offerProcessed = true;
                 await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
                 let answer = await callState.peerConnection.createAnswer();
                 await callState.peerConnection.setLocalDescription(answer);
@@ -2498,6 +2563,7 @@
                 await database.ref('calls/' + callState.callRoomId + '/status').set('accepted');
 
                 setupCalleeListeners();
+                await flushPendingRemoteIce();
             } catch(e) {
                 console.error('Answer creation error:', e);
                 showToast('Call connection failed', 'error');
@@ -2515,10 +2581,7 @@
 
         callState.iceListenerRef = database.ref('calls/' + roomId + '/ice/' + peerId);
         callState.iceListenerRef.on('child_added', async (snap) => {
-            let candidate = snap.val();
-            if(candidate && callState.peerConnection) {
-                try { await callState.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e) {}
-            }
+            await handleRemoteIceCandidate(snap.val());
         });
 
         callState.endListenerRef = database.ref('calls/' + roomId + '/ended');
@@ -2537,6 +2600,7 @@
                     callState.offerProcessed = true;
                     try {
                         await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+                        await flushPendingRemoteIce();
                         let answer = await callState.peerConnection.createAnswer();
                         await callState.peerConnection.setLocalDescription(answer);
                         await database.ref('calls/' + roomId + '/answer').set({ type: answer.type, sdp: answer.sdp });
@@ -2587,11 +2651,11 @@
         try {
             if(callState.isSpeakerOn) {
                 btn.classList.add('active'); btn.querySelector('i').innerText = 'surround_sound';
-                let rv = document.getElementById('remoteVideo');
-                if(rv.setSinkId) {
+                let el = callState.callType === 'video' ? document.getElementById('remoteVideo') : document.getElementById('remoteAudio');
+                if(el && el.setSinkId) {
                     navigator.mediaDevices.enumerateDevices().then(devices => {
                         let sp = devices.find(d => d.kind === 'audiooutput' && d.label.toLowerCase().includes('speaker'));
-                        if(sp) rv.setSinkId(sp.deviceId).catch(()=>{});
+                        if(sp) el.setSinkId(sp.deviceId).catch(()=>{});
                     });
                 }
             } else { btn.classList.remove('active'); btn.querySelector('i').innerText = 'volume_up'; }
@@ -2712,6 +2776,7 @@
 
         callState.isMuted = false; callState.isCameraOff = false; callState.isSpeakerOn = false;
         callState.offerProcessed = false; callState.answerProcessed = false;
+        callState.roomCreated = false; callState.localIceQueue = []; callState.pendingRemoteIce = [];
         callState.targetEmail = null; callState.callRoomId = null;
         callState.incomingCallData = null; callState.callConnected = false;
 
