@@ -1,0 +1,81 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      ".read": "auth != null",
+      "$username": {
+        ".write": "auth != null && (!data.exists() || data.child('email').val() === auth.token.email)",
+        ".validate": "newData.hasChildren(['email']) && newData.child('email').val() === auth.token.email"
+      }
+    },
+    "keys": {
+      ".read": "auth != null",
+      "$emailKey": {
+        ".write": "auth != null && $emailKey === auth.token.email.toLowerCase().replace(/[^a-z0-9]/g, '_')",
+        ".validate": "newData.hasChildren(['pub'])"
+      }
+    },
+    "messages": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "id",
+        "to",
+        "from"
+      ],
+      "$msgId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.token.email) || (data.exists() && data.child('from').val() === auth.token.email))"
+      }
+    },
+    "statuses": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "id",
+        "from"
+      ],
+      "$statusId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.token.email) || (data.exists() && data.child('from').val() === auth.token.email))"
+      }
+    },
+    "groups": {
+      ".read": "auth != null",
+      "$gid": {
+        ".write": "auth != null"
+      }
+    },
+    "receipts": {
+      ".read": "auth != null",
+      "$chatId": {
+        ".write": "auth != null"
+      }
+    },
+    "typing": {
+      ".read": "auth != null",
+      "$chatId": {
+        ".write": "auth != null"
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$emailKey": {
+        ".write": "auth != null"
+      }
+    },
+    "calls": {
+      ".read": "auth != null",
+      "$roomId": {
+        ".write": "auth != null"
+      }
+    },
+    "callHistory": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "user",
+        "timestamp"
+      ],
+      "$entryId": {
+        ".write": "auth != null && newData.child('user').val() === auth.token.email"
+      }
+    }
+  }
+}
