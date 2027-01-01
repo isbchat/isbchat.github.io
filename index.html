@@ -1350,14 +1350,21 @@
 
     // ============ PRESENCE (online / last seen) ============
     function setupPresence(){
-        try {
-            const ref = database.ref('presence/' + e2eEmailKey(currentUserEmail));
-            database.ref('.info/connected').on('value', function(snap){
-                if(snap.val() === false) return;
-                ref.onDisconnect().update({ online:false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-                ref.update({ online:true, lastSeen: firebase.database.ServerValue.TIMESTAMP, email: currentUserEmail });
-            });
-        } catch(e){ console.warn('presence error', e); }
+        if(!currentUserEmail || !database) return;
+        const email = currentUserEmail;
+        const ref = database.ref('presence/' + e2eEmailKey(email));
+        if(setupPresence.path === ref.toString()) return;
+        if(setupPresence.connection) setupPresence.connection.off('value', setupPresence.handler);
+        setupPresence.path = ref.toString();
+        setupPresence.connection = database.ref('.info/connected');
+        setupPresence.handler = function(snap){
+            if(snap.val() !== true) return;
+            const stamp = firebase.database.ServerValue.TIMESTAMP;
+            ref.onDisconnect().update({ online:false, lastSeen:stamp })
+                .then(function(){ return ref.update({ online:true, lastSeen:stamp, email:email }); })
+                .catch(function(err){ console.warn('Presence update failed', err); });
+        };
+        setupPresence.connection.on('value', setupPresence.handler);
     }
 
     function refreshPresenceHeader(){
@@ -1674,7 +1681,7 @@
                 document.getElementById('mainApp').style.display = 'flex';
                 document.getElementById('setupProfileModal').classList.remove('active');
                 startFirebaseSync();
-                initE2E().then(function(){ setupPresence(); }).catch(function(err){ console.warn('E2E init error', err); });
+                setupPresence(); initE2E().catch(function(err){ console.warn('E2E init error', err); });
                 requestNotifPermission();
 
                 loadChatsList(); loadStatusList(); updateBlockedCount();
