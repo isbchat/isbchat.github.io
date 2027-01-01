@@ -1135,7 +1135,7 @@
     let activeActionMsg = null;
 
     // ============ v4.0 BUILD INFO ============
-    const APP_BUILD = '4.0.0';
+    const APP_BUILD = '4.1.0';
     const APP_BUILD_TIME = '2027-01-01';
     let AUTH_VERIFIED = false;
     let sessionStarted = false;
@@ -1350,21 +1350,22 @@
 
     // ============ PRESENCE (online / last seen) ============
     function setupPresence(){
-        if(!currentUserEmail || !database) return;
-        const email = currentUserEmail;
-        const ref = database.ref('presence/' + e2eEmailKey(email));
-        if(setupPresence.path === ref.toString()) return;
-        if(setupPresence.connection) setupPresence.connection.off('value', setupPresence.handler);
-        setupPresence.path = ref.toString();
-        setupPresence.connection = database.ref('.info/connected');
-        setupPresence.handler = function(snap){
-            if(snap.val() !== true) return;
-            const stamp = firebase.database.ServerValue.TIMESTAMP;
-            ref.onDisconnect().update({ online:false, lastSeen:stamp })
-                .then(function(){ return ref.update({ online:true, lastSeen:stamp, email:email }); })
-                .catch(function(err){ console.warn('Presence update failed', err); });
-        };
-        setupPresence.connection.on('value', setupPresence.handler);
+        try {
+            const ref = database.ref('presence/' + e2eEmailKey(currentUserEmail));
+            const goOnline = function(){
+                try {
+                    ref.onDisconnect().update({ online:false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+                    ref.update({ online:true, lastSeen: firebase.database.ServerValue.TIMESTAMP, email: currentUserEmail })
+                       .catch(function(err){ console.warn('presence write failed', err); });
+                } catch(e){ console.warn('presence write error', e); }
+            };
+            database.ref('.info/connected').on('value', function(snap){
+                if(snap.val() === false) return;
+                goOnline();
+            });
+            goOnline();
+            document.addEventListener('visibilitychange', function(){ if(!document.hidden) goOnline(); });
+        } catch(e){ console.warn('presence error', e); }
     }
 
     function refreshPresenceHeader(){
@@ -1681,7 +1682,7 @@
                 document.getElementById('mainApp').style.display = 'flex';
                 document.getElementById('setupProfileModal').classList.remove('active');
                 startFirebaseSync();
-                setupPresence(); initE2E().catch(function(err){ console.warn('E2E init error', err); });
+                initE2E().then(function(){ setupPresence(); }).catch(function(err){ console.warn('E2E init error', err); });
                 requestNotifPermission();
 
                 loadChatsList(); loadStatusList(); updateBlockedCount();
@@ -2751,8 +2752,13 @@
             { urls: 'stun:stun2.l.google.com:19302' },
             { urls: 'stun:stun3.l.google.com:19302' },
             { urls: 'stun:stun4.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' }
-        ]
+            { urls: 'stun:global.stun.twilio.com:3478' },
+            // TURN relay — STUN-only calls fail behind mobile/CGNAT networks
+            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+        ],
+        iceCandidatePoolSize: 4
     };
 
     // Generate a UNIQUE call room id per session (timestamp + random)
@@ -2963,6 +2969,8 @@
                 setCallStatus('Reconnecting...');
             } else if(state === 'failed') {
                 updateCallQuality('poor');
+                showToast('Call connect nahi hua (network). Dobara try karein.', 'error', 3500);
+                endCall();
             } else if(state === 'closed') {
                 if(callState.peerConnection === pc) endCall();
             }
